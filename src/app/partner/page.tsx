@@ -24,34 +24,94 @@ const TARGETS = [
 
 const SERVICES = [
   {
-    name: "전체 위탁 운영 대행",
-    desc: "예약·마케팅·CS·현장 관리까지 통합 운영",
-    pension: "매출의 15% (10~20% 협의)",
-    house: "빈 기간 임대 운영 시 매출 20% 또는 월 30만 원~",
+    name: "전체(풀) 위탁 운영 대행",
+    desc: "예약·응대·청소·현장관리까지 올인원",
+    pension: "매출의 25~30%",
+    house: "빈 기간 대리운영 시 매출 25~30%",
   },
   {
-    name: "온라인 예약 · SNS 마케팅 대행",
-    desc: "채널 등록, 유튜브·틱톡·인스타·스레드 콘텐츠와 유입 관리",
-    pension: "월 30만 원~ 또는 매출 8%",
-    house: "월 30만 원~ (숙박 임대를 시작할 때)",
+    name: "부분 위탁 운영",
+    desc: "예약·CS·채널관리만 맡기고 청소는 직접",
+    pension: "매출의 12~15%",
+    house: "숙박 임대 예약·CS만 매출 12~15%",
   },
   {
-    name: "청소 · 린넨 · 입퇴실 정비",
-    desc: "퇴실 청소, 침구·수건 세탁, 소모품 보충",
-    pension: "객실 1건 6만 원~ / 정기 월 3회 15만 원~",
-    house: "단건 7만 원~, 린넨은 별도",
+    name: "SNS · 예약 마케팅 대행",
+    desc: "채널 등록, 유튜브·인스타·틱톡·스레드 콘텐츠와 유입 관리",
+    pension: "월 25만 원~ 또는 매출 8~12%",
+    house: "월 25만 원~ (숙박 임대를 시작할 때)",
+  },
+  {
+    name: "청소 · 입퇴실 정비",
+    desc: "퇴실 청소, 침구·수건 세탁, 소모품 보충 — 유형별 단가",
+    pension: "객실 3.2만~5만 원 · 독채 6만~10만 원",
+    house: "건당 5만 원~ · 정기 월 12만 원~",
   },
   {
     name: "시설관리 · 유지보수",
     desc: "목공·전기·설비 원스톱 집수리, 데크·마당 정비",
-    pension: "월 20만 원~ 정기 점검 / 건별 견적",
-    house: "건별 견적 · 기본 방문 5만 원(수리 진행 시 면제)",
+    pension: "출장 점검 3만 원 (수리 시 무료) + 사전 견적",
+    house: "출장 점검 3만 원 (수리 시 무료) + 사전 견적",
   },
   {
     name: "부재 중 긴급 확인 · 점검",
     desc: "동파·누수·문단속·택배 확인, 사진 보고",
-    pension: "월 20만 원~",
-    house: "건당 5만 원 · 정기 월 3회 12만 원~",
+    pension: "건당 3만 원~ / 정기 순찰 월 10만 원~",
+    house: "건당 3만 원~ / 정기 순찰 월 10만 원~",
+  },
+];
+
+const COMMISSION = [
+  {
+    title: "전체(풀) 위탁 운영",
+    scope: "예약·응대·청소·현장관리 올인원",
+    rate: "매출의 25~30%",
+    note: "숙소 규모와 비품 포함 여부에 따라 협의합니다. 업계 30% 이상 기준보다 낮게 시작합니다.",
+  },
+  {
+    title: "부분 위탁 운영",
+    scope: "예약·CS·채널관리만 (청소는 사장님 직접)",
+    rate: "매출의 12~15%",
+    note: "업계 15% 수준과 비교해 부담을 낮춘 조건입니다.",
+  },
+  {
+    title: "SNS · 예약 마케팅 대행",
+    scope: "유튜브·인스타그램·틱톡·스레드 콘텐츠와 유입 관리",
+    rate: "월 25만 원~ 또는 매출 8~12%",
+    note: "숙소는 직접 관리하고 예약·홍보만 맡기는 형태입니다.",
+  },
+  {
+    title: "세컨하우스 빈 기간 대리운영",
+    scope: "개인 주택·세컨하우스가 비어 있는 기간의 임대 운영",
+    rate: "매출의 25~30%",
+    note: "집주인은 매달 정산 내역만 확인하시면 됩니다.",
+  },
+];
+
+const CLEANING = [
+  {
+    type: "캠핑 데크 · 사이트 정비",
+    detail: "데크·화장실·샤워장 정리, 쓰레기 수거",
+    price: "건당 1.5만 ~ 2.5만 원",
+    extra: "풀세팅·글램핑 3.5만 ~ 4.5만 원",
+  },
+  {
+    type: "일반 펜션 · 민박 객실 (소·중형)",
+    detail: "퇴실 청소, 침구·수건 교체, 소모품 보충",
+    price: "건당 3.2만 ~ 5만 원",
+    extra: "정기 계약 시 할인",
+  },
+  {
+    type: "독채 펜션 · 대형 객실 (60㎡ 이상)",
+    detail: "세탁·어메니티 포함 입퇴실 정비",
+    price: "건당 6만 ~ 10만 원",
+    extra: "면적·세탁 범위에 따라 조정",
+  },
+  {
+    type: "개인 주택 · 세컨하우스",
+    detail: "단건 방문 청소부터 정기 관리까지",
+    price: "건당 5만 원~",
+    extra: "정기 월 2~4회 월 12만 원~",
   },
 ];
 
@@ -60,25 +120,25 @@ const HOMEOWNER_SERVICES = [
     no: "01",
     title: "부재 중 긴급 확인·점검",
     body: "“전등 켜 놓고 온 것 같아요”, “보일러가 멈춘 것 같아요” 같은 순간에 바로 가서 확인합니다. 동파 방지, 문단속, 누수, 택배 보관까지 사진으로 보고드립니다.",
-    price: "건당 5만 원 · 정기(월 3회) 12만 원~",
+    price: "건당 3만 원~ · 정기 순찰 월 10만 원~",
   },
   {
     no: "02",
     title: "목공·전기·설비 원스톱 집수리",
     body: "간단한 수리부터 목공 보수, 전기·조명 교체, 데크와 마당 정비까지 마을 안 전문 인력이 직접 해결합니다. 여러 업체를 부르지 않아도 됩니다.",
-    price: "건별 견적 · 기본 방문 5만 원(수리 진행 시 면제)",
+    price: "출장 점검 3만 원 · 수리 진행 시 무료 / 사전 견적",
   },
   {
     no: "03",
     title: "청소·입퇴실 정비 위탁",
     body: "단건 방문 청소부터 정기 청소, 이불·수건 린넨 관리까지. 손님이 오기 전과 간 뒤를 같은 기준으로 맞춥니다.",
-    price: "단건 7만 원~ · 정기 월 3회 15만 원~",
+    price: "건당 5만 원~ · 정기 월 2~4회 월 12만 원~",
   },
   {
     no: "04",
     title: "펜션·빈집 위탁 운영 대행",
     body: "안 쓰는 기간에는 임대·예약·SNS 홍보·CS까지 맡아 수익을 냅니다. 집주인은 정산 내역만 확인하시면 됩니다.",
-    price: "임대 매출의 20% 또는 월 정액 30만 원~",
+    price: "빈 기간 대리운영 매출의 25~30% · 마케팅만 월 25만 원~",
   },
 ];
 
@@ -87,24 +147,28 @@ const PACKAGES = [
     key: "A",
     title: "기본 위탁",
     body: "예약·응대·청소 등 꼭 필요한 운영만 맡기는 가장 단순한 형태.",
+    fee: "풀 위탁 매출 25~30% · 부분 위탁 12~15%",
     items: ["예약·문의 응대", "퇴실 청소", "월 정산"],
   },
   {
     key: "B",
     title: "마케팅 중심",
     body: "숙소는 직접 관리하되 예약과 홍보만 맡기는 형태. 빈 방을 채우는 데 집중합니다.",
+    fee: "월 25만 원~ 또는 매출 8~12%",
     items: ["채널 등록·관리", "SNS 콘텐츠", "유입 분석"],
   },
   {
     key: "C",
     title: "AI 5채널 마케팅 자동화",
     body: "유튜브·틱톡·인스타·스레드·블로그를 묶어 콘텐츠와 유입을 자동화하고, 세금계산서·정산까지 정리합니다.",
+    fee: "월 25만 원~ 또는 매출 8~12%",
     items: ["5채널 콘텐츠", "유입·전환 리포트", "정산 서류 지원"],
   },
   {
     key: "D",
     title: "세탁·유휴공간 통합",
     body: "린넨 세탁을 공동으로 돌리고, 남는 공간을 카페·체험·창고로 활용해 수익을 더하는 형태.",
+    fee: "청소 단가 + 별도 협의",
     items: ["린넨 공동 운영", "유휴공간 활용", "체험 연계"],
   },
 ];
@@ -174,16 +238,16 @@ export default function PartnerPage() {
 
             <dl className="mt-14 grid grid-cols-3 gap-4 border-t border-cream-100/15 pt-8">
               <div>
-                <dt className="text-[11px] text-cream-100/60">위탁 수수료</dt>
-                <dd className="mt-1 font-serif text-xl text-cream-50">매출 10~20%</dd>
+                <dt className="text-[11px] text-cream-100/60">풀 위탁 수수료</dt>
+                <dd className="mt-1 font-serif text-xl text-cream-50">매출 25~30%</dd>
+              </div>
+              <div>
+                <dt className="text-[11px] text-cream-100/60">부분 위탁</dt>
+                <dd className="mt-1 font-serif text-xl text-cream-50">매출 12~15%</dd>
               </div>
               <div>
                 <dt className="text-[11px] text-cream-100/60">청소·정비</dt>
-                <dd className="mt-1 font-serif text-xl text-cream-50">건당 6만 원~</dd>
-              </div>
-              <div>
-                <dt className="text-[11px] text-cream-100/60">긴급 점검</dt>
-                <dd className="mt-1 font-serif text-xl text-cream-50">건당 5만 원~</dd>
+                <dd className="mt-1 font-serif text-xl text-cream-50">객실 3.2만 원~</dd>
               </div>
             </dl>
           </div>
@@ -243,8 +307,74 @@ export default function PartnerPage() {
               </table>
             </div>
             <p className="mt-3 text-[12px] text-forest-400">
-              * 부가세·재료비 등은 별도이며, 계약서에 정산 기준을 명시합니다. 매출 연동 수수료는 국내 숙박
-              위탁 기준 10~20% 범위에서 현장 조건에 맞춰 정합니다.
+              * 부가세·재료비 등은 별도이며, 계약서에 정산 기준을 명시합니다. 매출 연동 수수료는 풀 위탁
+              25~30%, 부분 위탁 12~15%를 기본으로 현장 조건에 맞춰 정합니다.
+            </p>
+          </div>
+        </section>
+
+        {/* 위탁 수수료율 */}
+        <section id="commission" className="scroll-mt-20 py-20">
+          <div className="wrap">
+            <p className="eyebrow">Commission</p>
+            <h2 className="section-title mt-2">위탁 수수료율</h2>
+            <p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-forest-600">
+              맡기는 범위에 따라 수수료율이 달라집니다. 아래가 기본 기준이고, 숙소 규모·객실 수·비품 포함
+              여부에 따라 계약할 때 조정합니다.
+            </p>
+
+            <div className="mt-8 grid gap-4 sm:grid-cols-2">
+              {COMMISSION.map((item) => (
+                <div key={item.title} className="card p-6">
+                  <h3 className="font-serif text-lg font-bold text-forest-800">{item.title}</h3>
+                  <p className="mt-1.5 text-[13px] leading-relaxed text-forest-500">{item.scope}</p>
+                  <p className="mt-4 font-serif text-2xl text-clay-600">{item.rate}</p>
+                  <p className="mt-2 text-[12px] leading-relaxed text-forest-400">{item.note}</p>
+                </div>
+              ))}
+            </div>
+            <p className="mt-4 text-[12px] leading-relaxed text-forest-400">
+              * 매출은 실제 결제된 숙박 요금 기준입니다. 정산 주기와 기준(부가세 포함 여부)은 계약서에
+              같이 적습니다.
+            </p>
+          </div>
+        </section>
+
+        {/* 청소 단가 */}
+        <section id="cleaning" className="scroll-mt-20 bg-cream-100/60 py-20">
+          <div className="wrap">
+            <p className="eyebrow">Housekeeping</p>
+            <h2 className="section-title mt-2">청소 · 입퇴실 정비 단가</h2>
+            <p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-forest-600">
+              캠핑 데크부터 독채 펜션까지 유형과 규모에 따라 단가가 다릅니다. 정기 계약하시면 건마다
+              할인해 드립니다.
+            </p>
+
+            <div className="mt-8 overflow-x-auto rounded-3xl border border-cream-200 bg-white shadow-card">
+              <table className="w-full min-w-[640px] text-left text-[13px]">
+                <thead className="bg-forest-800 text-[12px] text-cream-100">
+                  <tr>
+                    <th className="px-5 py-4 font-semibold">유형</th>
+                    <th className="px-5 py-4 font-semibold">단가</th>
+                    <th className="px-5 py-4 font-semibold">비고</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-cream-200">
+                  {CLEANING.map((row) => (
+                    <tr key={row.type} className="align-top">
+                      <td className="px-5 py-4">
+                        <span className="block font-semibold text-forest-800">{row.type}</span>
+                        <span className="mt-1 block text-[12px] leading-relaxed text-forest-500">{row.detail}</span>
+                      </td>
+                      <td className="px-5 py-4 text-forest-700">{row.price}</td>
+                      <td className="px-5 py-4 text-forest-500">{row.extra}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <p className="mt-3 text-[12px] text-forest-400">
+              * 세탁·어메니티비는 단가에 포함된 기준이며, 현장 확인 후 확정합니다.
             </p>
           </div>
         </section>
@@ -296,6 +426,7 @@ export default function PartnerPage() {
                   <span className="font-serif text-2xl text-clay-300">{pack.key}</span>
                   <h3 className="mt-2 font-serif text-lg font-bold text-cream-50">{pack.title}</h3>
                   <p className="mt-2 text-[13px] leading-relaxed text-cream-100/75">{pack.body}</p>
+                  <p className="mt-3 text-[12px] font-semibold text-clay-300">{pack.fee}</p>
                   <ul className="mt-4 space-y-1.5 text-[12px] text-cream-100/70">
                     {pack.items.map((item) => (
                       <li key={item} className="flex items-start gap-1.5">

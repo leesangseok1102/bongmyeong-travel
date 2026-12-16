@@ -32,7 +32,7 @@ create table if not exists public.pensions (
   amenities text[] not null default '{}',
   rooms jsonb not null default '[]'::jsonb,
   base_price integer,
-  commission_rate numeric(5,2) not null default 15.00,
+  commission_rate numeric(5,2) not null default 30.00,
   status text not null default 'draft' check (status in ('draft', 'published', 'archived')),
   is_flagship boolean not null default false,
   sort_order integer not null default 0,
@@ -48,6 +48,8 @@ drop trigger if exists trg_pensions_updated_at on public.pensions;
 create trigger trg_pensions_updated_at
   before update on public.pensions
   for each row execute function public.set_updated_at();
+
+comment on column public.pensions.commission_rate is '위탁 수수료율(%). 풀 위탁 25~30%, 부분 위탁 12~15% 기준. 숙소별 계약 조건에 따라 조정';
 
 -- ---------- 예약·숙박 문의 ----------
 create table if not exists public.inquiries (
@@ -140,7 +142,7 @@ values (
   array['마을 식당 60석', '체험관 60명', '주차', '산책로', '단체 모임 공간', '장기 체류 협의'],
   '[{"name":"마을 숙소 8동","capacity":"최대 80명","note":"상담 후 안내"}]'::jsonb,
   null,
-  15.00,
+  25.00,
   'published',
   true,
   0

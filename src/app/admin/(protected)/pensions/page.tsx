@@ -227,7 +227,7 @@ function PensionFields({ pension }: { pension?: Pension }) {
       </div>
       <div>
         <label className="label">위탁 수수료율(%)</label>
-        <input name="commissionRate" defaultValue={pension?.commission_rate ?? 15} inputMode="decimal" className="field !py-2.5 text-[13px]" placeholder="예: 15" />
+        <input name="commissionRate" defaultValue={pension?.commission_rate ?? 30} inputMode="decimal" className="field !py-2.5 text-[13px]" placeholder="예: 30" />
       </div>
       <div>
         <label className="label">문의 전화 (선택)</label>

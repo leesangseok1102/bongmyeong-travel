@@ -21,7 +21,7 @@ export default async function PartnerPortalPage() {
   const monthSales = confirmed
     .filter((inquiry) => inquiry.created_at.slice(0, 7) === month)
     .reduce((sum, inquiry) => sum + Number(inquiry.quoted_amount ?? 0), 0);
-  const rate = Number(pension?.commission_rate ?? 15);
+  const rate = Number(pension?.commission_rate ?? 30);
   const commission = Math.round((monthSales * rate) / 100);
 
   return (
@@ -105,12 +105,12 @@ export default async function PartnerPortalPage() {
               <span className="shrink-0 font-semibold text-forest-800">매출 {rate}%</span>
             </li>
             <li className="flex items-start justify-between gap-3">
-              <span>청소·린넨·입퇴실 정비</span>
-              <span className="shrink-0 font-semibold text-forest-800">객실 1건 6만 원</span>
+              <span>청소·입퇴실 정비</span>
+              <span className="shrink-0 font-semibold text-forest-800">객실 3.2만~5만 원 · 독채 6만~10만 원</span>
             </li>
             <li className="flex items-start justify-between gap-3">
               <span>부재 중 긴급 확인</span>
-              <span className="shrink-0 font-semibold text-forest-800">월 3회 포함</span>
+              <span className="shrink-0 font-semibold text-forest-800">건당 3만 원~ / 정기 순찰 월 10만 원~</span>
             </li>
           </ul>
           <p className="mt-4 text-[11px] leading-relaxed text-forest-400">

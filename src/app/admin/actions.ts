@@ -178,7 +178,7 @@ export async function savePension(formData: FormData) {
     amenities: parseAmenities(text(formData, "amenities", 800)),
     rooms: parseRooms(text(formData, "rooms", 1200)),
     base_price: number(formData, "basePrice"),
-    commission_rate: Number.isFinite(commissionRate) && commissionRate >= 0 && commissionRate <= 100 ? commissionRate : 0,
+    commission_rate: Number.isFinite(commissionRate) && commissionRate >= 0 && commissionRate <= 100 ? commissionRate : 30,
     status,
     is_flagship: formData.get("isFlagship") === "on",
     sort_order: number(formData, "sortOrder") ?? 0,
