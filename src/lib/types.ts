@@ -1,4 +1,24 @@
 export type PensionStatus = "draft" | "published" | "archived";
+export type StayType = "experience" | "pension" | "camping" | "guesthouse";
+export type PensionStage = "open" | "preparing" | "demo";
+export type UnitType = "room" | "house" | "site" | "deck" | "glamping";
+export type UnitStatus = "active" | "hidden";
+
+export type Unit = {
+  id: string;
+  pension_id: string;
+  name: string;
+  unit_type: UnitType;
+  capacity: string | null;
+  base_price: number | null;
+  weekend_price: number | null;
+  description: string | null;
+  includes: string[] | null;
+  status: UnitStatus;
+  sort_order: number;
+  created_at: string;
+  updated_at: string;
+};
 
 export type RoomInfo = {
   name: string;
@@ -22,8 +42,12 @@ export type Pension = {
   is_flagship: boolean;
   sort_order: number;
   contact_phone: string | null;
+  stay_type: StayType;
+  stage: PensionStage;
+  memo: string | null;
   created_at: string;
   updated_at: string;
+  units?: Unit[];
 };
 
 export type InquiryStatus = "pending" | "confirmed" | "completed" | "cancelled";
@@ -31,6 +55,9 @@ export type InquiryStatus = "pending" | "confirmed" | "completed" | "cancelled";
 export type Inquiry = {
   id: string;
   pension_id: string | null;
+  unit_id: string | null;
+  unit_name: string | null;
+  unit_price: number | null;
   guest_name: string;
   phone: string;
   email: string | null;
@@ -59,4 +86,25 @@ export type Visit = {
   utm_source: string | null;
   session_id: string | null;
   created_at: string;
+};
+
+export type PartnerType = "pension" | "homeowner";
+export type PartnerStatus = "new" | "contacted" | "proposal" | "contracted" | "closed";
+
+export type PartnerInquiry = {
+  id: string;
+  partner_type: PartnerType;
+  business_name: string | null;
+  location: string | null;
+  rooms: number | null;
+  contact_name: string;
+  phone: string;
+  email: string | null;
+  services: string[];
+  message: string | null;
+  channel: string;
+  status: PartnerStatus;
+  admin_memo: string | null;
+  created_at: string;
+  updated_at: string;
 };

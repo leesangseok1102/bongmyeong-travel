@@ -1,0 +1,376 @@
+import Link from "next/link";
+import type { Metadata } from "next";
+import LandscapeBackdrop from "@/components/landscape-backdrop";
+import PartnerInquiryForm from "@/components/partner-inquiry-form";
+
+export const metadata: Metadata = {
+  title: "파트너 안내 | 펜션·주택 운영 위탁",
+  description:
+    "봉명리 여행의 펜션 위탁 운영과 주말주택·세컨하우스 관리 서비스. 예약·마케팅·청소·시설관리·부재 중 긴급 점검까지 마을 사람이 직접 맡습니다.",
+};
+
+const TARGETS = [
+  {
+    title: "펜션 사업자",
+    body: "예약 응대와 채널 관리, 청소·시설 점검까지 한 사람이 감당하기 버거운 일을 맡습니다. 사장님은 현장과 단골에 집중하세요.",
+    points: ["예약·문의·CS 대행", "SNS·채널 마케팅", "청소·린넨·정비", "월 정산 리포트"],
+  },
+  {
+    title: "개인 주택 · 세컨하우스 집주인",
+    body: "멀리 사는 집, 주말에만 내려오는 집. 전등을 켜 두고 온 것 같을 때 확인부터 데크 보수까지 마을 사람이 직접 가 봅니다.",
+    points: ["부재 중 긴급 확인", "목공·전기·설비 수리", "단건·정기 청소", "안 쓸 때 임대 운영"],
+  },
+];
+
+const SERVICES = [
+  {
+    name: "전체 위탁 운영 대행",
+    desc: "예약·마케팅·CS·현장 관리까지 통합 운영",
+    pension: "매출의 15% (10~20% 협의)",
+    house: "빈 기간 임대 운영 시 매출 20% 또는 월 30만 원~",
+  },
+  {
+    name: "온라인 예약 · SNS 마케팅 대행",
+    desc: "채널 등록, 유튜브·틱톡·인스타·스레드 콘텐츠와 유입 관리",
+    pension: "월 30만 원~ 또는 매출 8%",
+    house: "월 30만 원~ (숙박 임대를 시작할 때)",
+  },
+  {
+    name: "청소 · 린넨 · 입퇴실 정비",
+    desc: "퇴실 청소, 침구·수건 세탁, 소모품 보충",
+    pension: "객실 1건 6만 원~ / 정기 월 3회 15만 원~",
+    house: "단건 7만 원~, 린넨은 별도",
+  },
+  {
+    name: "시설관리 · 유지보수",
+    desc: "목공·전기·설비 원스톱 집수리, 데크·마당 정비",
+    pension: "월 20만 원~ 정기 점검 / 건별 견적",
+    house: "건별 견적 · 기본 방문 5만 원(수리 진행 시 면제)",
+  },
+  {
+    name: "부재 중 긴급 확인 · 점검",
+    desc: "동파·누수·문단속·택배 확인, 사진 보고",
+    pension: "월 20만 원~",
+    house: "건당 5만 원 · 정기 월 3회 12만 원~",
+  },
+];
+
+const HOMEOWNER_SERVICES = [
+  {
+    no: "01",
+    title: "부재 중 긴급 확인·점검",
+    body: "“전등 켜 놓고 온 것 같아요”, “보일러가 멈춘 것 같아요” 같은 순간에 바로 가서 확인합니다. 동파 방지, 문단속, 누수, 택배 보관까지 사진으로 보고드립니다.",
+    price: "건당 5만 원 · 정기(월 3회) 12만 원~",
+  },
+  {
+    no: "02",
+    title: "목공·전기·설비 원스톱 집수리",
+    body: "간단한 수리부터 목공 보수, 전기·조명 교체, 데크와 마당 정비까지 마을 안 전문 인력이 직접 해결합니다. 여러 업체를 부르지 않아도 됩니다.",
+    price: "건별 견적 · 기본 방문 5만 원(수리 진행 시 면제)",
+  },
+  {
+    no: "03",
+    title: "청소·입퇴실 정비 위탁",
+    body: "단건 방문 청소부터 정기 청소, 이불·수건 린넨 관리까지. 손님이 오기 전과 간 뒤를 같은 기준으로 맞춥니다.",
+    price: "단건 7만 원~ · 정기 월 3회 15만 원~",
+  },
+  {
+    no: "04",
+    title: "펜션·빈집 위탁 운영 대행",
+    body: "안 쓰는 기간에는 임대·예약·SNS 홍보·CS까지 맡아 수익을 냅니다. 집주인은 정산 내역만 확인하시면 됩니다.",
+    price: "임대 매출의 20% 또는 월 정액 30만 원~",
+  },
+];
+
+const PACKAGES = [
+  {
+    key: "A",
+    title: "기본 위탁",
+    body: "예약·응대·청소 등 꼭 필요한 운영만 맡기는 가장 단순한 형태.",
+    items: ["예약·문의 응대", "퇴실 청소", "월 정산"],
+  },
+  {
+    key: "B",
+    title: "마케팅 중심",
+    body: "숙소는 직접 관리하되 예약과 홍보만 맡기는 형태. 빈 방을 채우는 데 집중합니다.",
+    items: ["채널 등록·관리", "SNS 콘텐츠", "유입 분석"],
+  },
+  {
+    key: "C",
+    title: "AI 5채널 마케팅 자동화",
+    body: "유튜브·틱톡·인스타·스레드·블로그를 묶어 콘텐츠와 유입을 자동화하고, 세금계산서·정산까지 정리합니다.",
+    items: ["5채널 콘텐츠", "유입·전환 리포트", "정산 서류 지원"],
+  },
+  {
+    key: "D",
+    title: "세탁·유휴공간 통합",
+    body: "린넨 세탁을 공동으로 돌리고, 남는 공간을 카페·체험·창고로 활용해 수익을 더하는 형태.",
+    items: ["린넨 공동 운영", "유휴공간 활용", "체험 연계"],
+  },
+];
+
+const STEPS = [
+  { step: "01", title: "상담 신청", body: "아래 폼으로 상황을 남겨 주시면 연락드립니다." },
+  { step: "02", title: "현장 확인 · 견적", body: "숙소·주택을 보고 가능한 서비스와 비용을 정리합니다." },
+  { step: "03", title: "계약", body: "위탁 범위와 수수료, 정산 방식을 문서로 확정합니다." },
+  { step: "04", title: "운영 · 월 정산", body: "매달 문의·매출·수수료를 리포트로 보내 드립니다." },
+];
+
+export default function PartnerPage() {
+  return (
+    <div className="bg-cream-50">
+      <header className="sticky top-0 z-50 border-b border-cream-200/80 bg-cream-50/90 backdrop-blur-md">
+        <div className="wrap flex h-16 items-center justify-between gap-4">
+          <Link href="/" className="flex items-center gap-2.5">
+            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-forest-700 text-cream-50">
+              <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true">
+                <path d="M4 20V10.8L12 4l8 6.8V20h-5.4v-5.6H9.4V20H4Z" fill="currentColor" opacity="0.92" />
+              </svg>
+            </span>
+            <span className="leading-tight">
+              <span className="block font-serif text-[17px] font-bold text-forest-800">봉명리 여행</span>
+              <span className="block text-[10px] tracking-[0.18em] text-forest-500">PARTNER</span>
+            </span>
+          </Link>
+          <div className="flex items-center gap-3">
+            <Link href="/" className="hidden text-[13px] font-medium text-forest-600 hover:text-forest-900 sm:block">
+              숙박 사이트
+            </Link>
+            <Link href="/partner/login" className="rounded-full border border-forest-300/70 px-4 py-2 text-[12px] font-semibold text-forest-700 hover:bg-forest-50">
+              파트너 로그인
+            </Link>
+          </div>
+        </div>
+      </header>
+
+      <main>
+        <section className="relative isolate overflow-hidden pb-16 pt-20 text-cream-100 sm:pb-20 sm:pt-24">
+          <LandscapeBackdrop />
+          <div className="wrap relative">
+            <p className="inline-flex items-center gap-2 rounded-full border border-cream-100/25 bg-white/5 px-4 py-1.5 text-[11px] tracking-[0.16em] text-cream-100/90 backdrop-blur">
+              <span className="h-1.5 w-1.5 rounded-full bg-clay-300" />
+              FOR PENSION OWNERS & HOME OWNERS
+            </p>
+            <h1 className="mt-6 font-serif text-[2.2rem] leading-[1.28] text-cream-50 sm:text-5xl sm:leading-[1.2]">
+              펜션도, 주말주택도.
+              <br />
+              맡기면 마을이 관리합니다.
+            </h1>
+            <p className="mt-6 max-w-xl text-[15px] leading-relaxed text-cream-100/85">
+              봉명리에서 직접 살고 일하는 사람이 예약·청소·수리·점검을 맡습니다.
+              멀리 계셔도 집 걱정 없이 지내실 수 있도록, 필요한 만큼만 골라 맡기세요.
+            </p>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <Link href="#apply" className="btn-clay">
+                파트너 상담 신청
+              </Link>
+              <Link
+                href="/partner/login"
+                className="inline-flex items-center justify-center rounded-full border border-cream-100/35 px-6 py-3 text-sm font-semibold text-cream-50 transition hover:bg-white/10"
+              >
+                파트너 로그인
+              </Link>
+            </div>
+
+            <dl className="mt-14 grid grid-cols-3 gap-4 border-t border-cream-100/15 pt-8">
+              <div>
+                <dt className="text-[11px] text-cream-100/60">위탁 수수료</dt>
+                <dd className="mt-1 font-serif text-xl text-cream-50">매출 10~20%</dd>
+              </div>
+              <div>
+                <dt className="text-[11px] text-cream-100/60">청소·정비</dt>
+                <dd className="mt-1 font-serif text-xl text-cream-50">건당 6만 원~</dd>
+              </div>
+              <div>
+                <dt className="text-[11px] text-cream-100/60">긴급 점검</dt>
+                <dd className="mt-1 font-serif text-xl text-cream-50">건당 5만 원~</dd>
+              </div>
+            </dl>
+          </div>
+        </section>
+
+        {/* 대상 */}
+        <section className="wrap -mt-6 pb-20">
+          <div className="grid gap-5 md:grid-cols-2">
+            {TARGETS.map((target) => (
+              <div key={target.title} className="card p-7">
+                <h2 className="font-serif text-2xl font-bold text-forest-800">{target.title}</h2>
+                <p className="mt-3 text-[14px] leading-relaxed text-forest-600">{target.body}</p>
+                <ul className="mt-4 grid grid-cols-2 gap-2">
+                  {target.points.map((point) => (
+                    <li key={point} className="flex items-start gap-1.5 text-[12px] text-forest-600">
+                      <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-clay-400" />
+                      {point}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* 서비스 표 */}
+        <section id="services" className="scroll-mt-20 bg-cream-100/60 py-20">
+          <div className="wrap">
+            <p className="eyebrow">Services</p>
+            <h2 className="section-title mt-2">맡길 수 있는 일</h2>
+            <p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-forest-600">
+              필요한 서비스만 골라 맡기실 수 있습니다. 아래 요금은 예시 기준이고, 숙소 규모·객실 수·거리에
+              따라 조정합니다.
+            </p>
+
+            <div className="mt-8 overflow-x-auto rounded-3xl border border-cream-200 bg-white shadow-card">
+              <table className="w-full min-w-[760px] text-left text-[13px]">
+                <thead className="bg-forest-800 text-[12px] text-cream-100">
+                  <tr>
+                    <th className="px-5 py-4 font-semibold">서비스</th>
+                    <th className="px-5 py-4 font-semibold">펜션 사업자</th>
+                    <th className="px-5 py-4 font-semibold">개인 주택 · 세컨하우스</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-cream-200">
+                  {SERVICES.map((service) => (
+                    <tr key={service.name} className="align-top">
+                      <td className="px-5 py-4">
+                        <span className="block font-semibold text-forest-800">{service.name}</span>
+                        <span className="mt-1 block text-[12px] leading-relaxed text-forest-500">{service.desc}</span>
+                      </td>
+                      <td className="px-5 py-4 text-forest-700">{service.pension}</td>
+                      <td className="px-5 py-4 text-forest-700">{service.house}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <p className="mt-3 text-[12px] text-forest-400">
+              * 부가세·재료비 등은 별도이며, 계약서에 정산 기준을 명시합니다. 매출 연동 수수료는 국내 숙박
+              위탁 기준 10~20% 범위에서 현장 조건에 맞춰 정합니다.
+            </p>
+          </div>
+        </section>
+
+        {/* 개인 집주인 4가지 */}
+        <section className="py-20">
+          <div className="wrap">
+            <p className="eyebrow">For Home Owners</p>
+            <h2 className="section-title mt-2">
+              주말주택 · 세컨하우스 집주인이라면
+              <br className="hidden sm:block" />
+              이런 일을 맡길 수 있습니다
+            </h2>
+            <p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-forest-600">
+              봉명리 안에 살고 있는 사람이 직접 가 보고, 고치고, 청소합니다. 전화 한 통이면 되는 일을
+              멀리서 걱정하지 않으셔도 됩니다.
+            </p>
+
+            <div className="mt-8 grid gap-5 sm:grid-cols-2">
+              {HOMEOWNER_SERVICES.map((service) => (
+                <article key={service.no} className="card p-7">
+                  <span className="font-serif text-sm text-clay-500">{service.no}</span>
+                  <h3 className="mt-2 font-serif text-xl font-bold text-forest-800">{service.title}</h3>
+                  <p className="mt-2 text-[14px] leading-relaxed text-forest-600">{service.body}</p>
+                  <p className="mt-4 rounded-xl bg-cream-100 px-4 py-2.5 text-[12px] font-semibold text-forest-700">
+                    {service.price}
+                  </p>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* 패키지 A~D */}
+        <section className="bg-forest-800 py-20 text-cream-100">
+          <div className="wrap">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-clay-300">Packages</p>
+            <h2 className="mt-3 font-serif text-3xl leading-tight text-cream-50 sm:text-4xl">
+              상황에 맞춰 고르는 네 가지 방식
+            </h2>
+            <p className="mt-4 max-w-2xl text-[15px] leading-relaxed text-cream-100/80">
+              펜션을 처음 시작하는 경우부터, 이미 운영 중인데 손을 줄이고 싶은 경우까지. 위탁 범위를
+              네 가지로 나눠 제안합니다.
+            </p>
+
+            <div className="mt-9 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {PACKAGES.map((pack) => (
+                <div key={pack.key} className="rounded-3xl border border-cream-100/15 bg-white/[0.06] p-6">
+                  <span className="font-serif text-2xl text-clay-300">{pack.key}</span>
+                  <h3 className="mt-2 font-serif text-lg font-bold text-cream-50">{pack.title}</h3>
+                  <p className="mt-2 text-[13px] leading-relaxed text-cream-100/75">{pack.body}</p>
+                  <ul className="mt-4 space-y-1.5 text-[12px] text-cream-100/70">
+                    {pack.items.map((item) => (
+                      <li key={item} className="flex items-start gap-1.5">
+                        <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-clay-300" />
+                        {item}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* 절차 */}
+        <section className="py-20">
+          <div className="wrap">
+            <p className="eyebrow">Process</p>
+            <h2 className="section-title mt-2">진행 순서</h2>
+            <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {STEPS.map((step) => (
+                <div key={step.step} className="rounded-3xl border border-cream-200 bg-white p-6">
+                  <span className="font-serif text-sm text-clay-500">{step.step}</span>
+                  <h3 className="mt-2 font-semibold text-forest-800">{step.title}</h3>
+                  <p className="mt-1.5 text-[13px] leading-relaxed text-forest-600">{step.body}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* 상담 */}
+        <section id="apply" className="scroll-mt-20 bg-cream-100/60 py-20">
+          <div className="wrap grid gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:items-start">
+            <div>
+              <p className="eyebrow">Apply</p>
+              <h2 className="section-title mt-2">파트너 상담 신청</h2>
+              <p className="mt-4 text-[15px] leading-relaxed text-forest-600">
+                지금 운영 중인 숙소·주택 상황을 간단히 남겨 주세요. 가능한 서비스와 비용을 정리해
+                연락드립니다. 상담은 무료입니다.
+              </p>
+              <div className="mt-6 rounded-2xl border border-cream-200 bg-white p-5 text-[13px] leading-relaxed text-forest-600">
+                <p className="font-semibold text-forest-800">이미 계약한 파트너는</p>
+                <p className="mt-1">파트너 로그인에서 이번 달 문의·매출·정산 내역을 확인하실 수 있습니다.</p>
+                <Link href="/partner/login" className="mt-3 inline-block text-[13px] font-semibold text-forest-700 underline decoration-forest-300 underline-offset-4">
+                  파트너 로그인 →
+                </Link>
+              </div>
+              <p className="mt-4 text-[12px] leading-relaxed text-forest-400">
+                운영 · 봉명고라데이 영농조합법인 | 강원특별자치도 횡성군 청일면 봉명로 375-1
+              </p>
+            </div>
+
+            <PartnerInquiryForm />
+          </div>
+        </section>
+      </main>
+
+      <footer className="border-t border-cream-200 bg-cream-50 py-10">
+        <div className="wrap flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p className="font-serif text-[15px] font-bold text-forest-800">봉명리 여행 · 파트너</p>
+            <p className="mt-1 text-[12px] text-forest-500">운영 · 봉명고라데이 영농조합법인</p>
+            <p className="mt-1 text-[12px] text-forest-400">표시된 요금은 예시이며 현장 확인 후 확정됩니다.</p>
+          </div>
+          <div className="flex gap-4 text-[12px] text-forest-500">
+            <Link href="/" className="hover:text-forest-800">
+              숙박 사이트
+            </Link>
+            <Link href="/partner/login" className="hover:text-forest-800">
+              파트너 로그인
+            </Link>
+          </div>
+        </div>
+      </footer>
+    </div>
+  );
+}

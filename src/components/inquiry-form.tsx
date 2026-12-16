@@ -2,18 +2,34 @@
 
 import { useMemo, useState } from "react";
 import { CHANNEL_COOKIE } from "@/components/channel-tracker";
+import { formatKrw } from "@/lib/format";
 
-type PensionOption = { id: string; name: string; slug: string };
+type UnitOption = {
+  id: string;
+  name: string;
+  capacity: string | null;
+  base_price: number | null;
+  weekend_price: number | null;
+  unit_type: string;
+};
+
+export type PensionOption = {
+  id: string;
+  name: string;
+  slug: string;
+  units: UnitOption[];
+};
 
 type Props = {
   pensions: PensionOption[];
   defaultPensionSlug?: string;
+  defaultUnitId?: string;
 };
 
 type State =
   | { kind: "idle" }
   | { kind: "error"; message: string }
-  | { kind: "done"; receipt: string };
+  | { kind: "done"; receipt: string; pensionName: string; unitName: string | null };
 
 function readChannelCookie(): Record<string, unknown> {
   if (typeof document === "undefined") return {};
@@ -31,15 +47,26 @@ function readChannelCookie(): Record<string, unknown> {
   return {};
 }
 
-export default function InquiryForm({ pensions, defaultPensionSlug }: Props) {
-  const initialPension = useMemo(() => {
+export default function InquiryForm({ pensions, defaultPensionSlug, defaultUnitId }: Props) {
+  const initialPensionId = useMemo(() => {
     const matched = pensions.find((pension) => pension.slug === defaultPensionSlug);
     return matched?.id ?? "";
   }, [pensions, defaultPensionSlug]);
 
+  const [pensionId, setPensionId] = useState(initialPensionId);
+  const [unitId, setUnitId] = useState(defaultUnitId ?? "");
   const [state, setState] = useState<State>({ kind: "idle" });
   const [submitting, setSubmitting] = useState(false);
   const today = new Date().toISOString().slice(0, 10);
+
+  const selectedPension = pensions.find((pension) => pension.id === pensionId) ?? null;
+  const units = selectedPension?.units ?? [];
+  const selectedUnit = units.find((unit) => unit.id === unitId) ?? null;
+
+  function onPensionChange(value: string) {
+    setPensionId(value);
+    setUnitId("");
+  }
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -50,7 +77,8 @@ export default function InquiryForm({ pensions, defaultPensionSlug }: Props) {
     const channel = readChannelCookie();
 
     const payload = {
-      pensionId: String(formData.get("pensionId") ?? ""),
+      pensionId,
+      unitId,
       guestName: String(formData.get("guestName") ?? ""),
       phone: String(formData.get("phone") ?? ""),
       email: String(formData.get("email") ?? ""),
@@ -85,8 +113,15 @@ export default function InquiryForm({ pensions, defaultPensionSlug }: Props) {
       }
 
       const receipt = (result.id ?? "").replace(/-/g, "").slice(0, 8).toUpperCase();
-      setState({ kind: "done", receipt });
+      setState({
+        kind: "done",
+        receipt,
+        pensionName: selectedPension?.name ?? "숙소 미지정",
+        unitName: selectedUnit?.name ?? null,
+      });
       form.reset();
+      setUnitId("");
+      setPensionId("");
     } catch {
       setState({ kind: "error", message: "네트워크 오류로 접수하지 못했습니다. 잠시 후 다시 시도해 주세요." });
     } finally {
@@ -104,8 +139,9 @@ export default function InquiryForm({ pensions, defaultPensionSlug }: Props) {
         </span>
         <h3 className="mt-5 font-serif text-2xl font-bold text-forest-800">문의가 접수되었습니다</h3>
         <p className="mt-2 max-w-sm text-sm leading-relaxed text-forest-600">
-          남겨 주신 연락처로 확인 후 순차적으로 연락드리겠습니다. 숙소와 일정에 따라 안내까지
-          시간이 걸릴 수 있습니다.
+          {state.pensionName}
+          {state.unitName ? ` · ${state.unitName}` : ""} 문의로 접수했습니다. 남겨 주신 연락처로 확인 후
+          순차적으로 연락드리겠습니다.
         </p>
         {state.receipt && (
           <p className="mt-4 rounded-full bg-cream-100 px-4 py-2 text-[13px] font-semibold text-forest-700">
@@ -122,11 +158,17 @@ export default function InquiryForm({ pensions, defaultPensionSlug }: Props) {
   return (
     <form onSubmit={onSubmit} className="card p-6 sm:p-8" noValidate={false}>
       <div className="grid gap-4 sm:grid-cols-2">
-        <div className="sm:col-span-2">
+        <div>
           <label className="label" htmlFor="pensionId">
-            원하는 숙소
+            숙소
           </label>
-          <select id="pensionId" name="pensionId" defaultValue={initialPension} className="field">
+          <select
+            id="pensionId"
+            name="pensionId"
+            value={pensionId}
+            onChange={(event) => onPensionChange(event.target.value)}
+            className="field"
+          >
             <option value="">상담 후 결정할게요</option>
             {pensions.map((pension) => (
               <option key={pension.id} value={pension.id}>
@@ -134,6 +176,35 @@ export default function InquiryForm({ pensions, defaultPensionSlug }: Props) {
               </option>
             ))}
           </select>
+        </div>
+
+        <div>
+          <label className="label" htmlFor="unitId">
+            객실 · 사이트 옵션
+          </label>
+          <select
+            id="unitId"
+            name="unitId"
+            value={unitId}
+            onChange={(event) => setUnitId(event.target.value)}
+            className="field disabled:bg-cream-100 disabled:text-forest-400"
+            disabled={units.length === 0}
+          >
+            <option value="">{units.length === 0 ? "숙소를 먼저 선택해 주세요" : "옵션 상담"}</option>
+            {units.map((unit) => (
+              <option key={unit.id} value={unit.id}>
+                {unit.name}
+                {unit.base_price ? ` · ${formatKrw(unit.base_price)}~` : " · 상담"}
+              </option>
+            ))}
+          </select>
+          {selectedUnit && (
+            <p className="mt-1.5 text-[11px] leading-relaxed text-forest-500">
+              {selectedUnit.capacity ? `${selectedUnit.capacity} 기준 · ` : ""}
+              {selectedUnit.base_price ? `주중 ${formatKrw(selectedUnit.base_price)}` : "요금 상담"}
+              {selectedUnit.weekend_price ? ` / 주말 ${formatKrw(selectedUnit.weekend_price)}` : ""}
+            </p>
+          )}
         </div>
 
         <div>
@@ -189,7 +260,7 @@ export default function InquiryForm({ pensions, defaultPensionSlug }: Props) {
 
         <div className="flex items-end">
           <p className="pb-1 text-[12px] leading-relaxed text-forest-400">
-            단체·체험·장기 체류도 이 폼으로 문의해 주세요.
+            캠핑은 사이트 1면 기준으로 접수됩니다.
           </p>
         </div>
 

@@ -6,8 +6,7 @@ import Link from "next/link";
 const NAV = [
   { href: "/#stay", label: "숙박" },
   { href: "/#village", label: "마을 이야기" },
-  { href: "/#owners", label: "운영대행" },
-  { href: "/#inquiry", label: "문의" },
+  { href: "/#inquiry", label: "예약 문의" },
 ];
 
 export default function SiteHeader() {

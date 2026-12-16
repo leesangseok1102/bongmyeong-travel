@@ -1,7 +1,36 @@
 import { db } from "./supabase";
-import type { Inquiry, Pension } from "./types";
+import type { Inquiry, PartnerInquiry, Pension, Unit } from "./types";
 
 export type ChannelStat = { channel: string; visits: number; inquiries: number };
+
+async function attachUnits(pensions: Pension[]): Promise<Pension[]> {
+  if (pensions.length === 0) return pensions;
+
+  try {
+    const { data, error } = await db()
+      .from("units")
+      .select("*")
+      .in(
+        "pension_id",
+        pensions.map((pension) => pension.id),
+      )
+      .order("sort_order", { ascending: true });
+
+    if (error) throw error;
+
+    const grouped = new Map<string, Unit[]>();
+    for (const unit of (data ?? []) as Unit[]) {
+      const list = grouped.get(unit.pension_id) ?? [];
+      list.push(unit);
+      grouped.set(unit.pension_id, list);
+    }
+
+    return pensions.map((pension) => ({ ...pension, units: grouped.get(pension.id) ?? [] }));
+  } catch (error) {
+    console.error("[data] attachUnits 실패", error);
+    return pensions.map((pension) => ({ ...pension, units: [] }));
+  }
+}
 
 export async function getPublishedPensions(): Promise<Pension[]> {
   try {
@@ -14,7 +43,7 @@ export async function getPublishedPensions(): Promise<Pension[]> {
       .order("created_at", { ascending: true });
 
     if (error) throw error;
-    return (data ?? []) as Pension[];
+    return attachUnits((data ?? []) as Pension[]);
   } catch (error) {
     console.error("[data] getPublishedPensions 실패", error);
     return [];
@@ -31,7 +60,9 @@ export async function getPensionBySlug(slug: string): Promise<Pension | null> {
       .maybeSingle();
 
     if (error) throw error;
-    return (data as Pension) ?? null;
+    if (!data) return null;
+    const [pension] = await attachUnits([data as Pension]);
+    return pension;
   } catch (error) {
     console.error("[data] getPensionBySlug 실패", error);
     return null;
@@ -48,7 +79,7 @@ export async function getAllPensions(): Promise<Pension[]> {
       .order("created_at", { ascending: true });
 
     if (error) throw error;
-    return (data ?? []) as Pension[];
+    return attachUnits((data ?? []) as Pension[]);
   } catch (error) {
     console.error("[data] getAllPensions 실패", error);
     return [];
@@ -210,4 +241,37 @@ export async function getRevenueSummary(month: string): Promise<RevenueRow[]> {
   }
 
   return rows;
+}
+
+export async function listPartnerInquiries(filters: { status?: string; limit?: number } = {}): Promise<PartnerInquiry[]> {
+  try {
+    let query = db()
+      .from("partner_inquiries")
+      .select("*")
+      .order("created_at", { ascending: false })
+      .limit(filters.limit ?? 200);
+
+    if (filters.status) query = query.eq("status", filters.status);
+
+    const { data, error } = await query;
+    if (error) throw error;
+    return (data ?? []) as PartnerInquiry[];
+  } catch (error) {
+    console.error("[data] listPartnerInquiries 실패", error);
+    return [];
+  }
+}
+
+export async function getPartnerInquiryCount(): Promise<number> {
+  try {
+    const { count, error } = await db()
+      .from("partner_inquiries")
+      .select("id", { count: "exact", head: true })
+      .eq("status", "new");
+    if (error) throw error;
+    return count ?? 0;
+  } catch (error) {
+    console.error("[data] getPartnerInquiryCount 실패", error);
+    return 0;
+  }
 }

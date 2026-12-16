@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { getAllPensions } from "@/lib/data";
 import { formatKrw } from "@/lib/format";
-import { savePension } from "@/app/admin/actions";
-import type { Pension } from "@/lib/types";
+import { hideUnit, savePension, saveUnit } from "@/app/admin/actions";
+import type { Pension, Unit } from "@/lib/types";
+import { STAY_TYPE_OPTIONS, UNIT_TYPE_LABELS } from "@/lib/stay";
 
 export const dynamic = "force-dynamic";
 
@@ -16,6 +17,136 @@ const STATUS_LABEL: Record<string, string> = {
   draft: "임시",
   archived: "보관",
 };
+
+const STAGE_OPTIONS = [
+  { value: "open", label: "운영 중" },
+  { value: "preparing", label: "오픈 준비 중" },
+  { value: "demo", label: "시범 데모" },
+];
+
+function UnitFields({ pensionId, unit }: { pensionId: string; unit?: Unit }) {
+  return (
+    <div className="grid gap-3 sm:grid-cols-2">
+      <input type="hidden" name="pensionId" value={pensionId} />
+      {unit && <input type="hidden" name="id" value={unit.id} />}
+
+      <div className="sm:col-span-2">
+        <label className="label">옵션 이름 *</label>
+        <input
+          name="name"
+          defaultValue={unit?.name ?? ""}
+          required
+          maxLength={80}
+          className="field !py-2.5 text-[13px]"
+          placeholder="예: 데크 사이트 (텐트 미포함)"
+        />
+      </div>
+      <div>
+        <label className="label">유형</label>
+        <select name="unitType" defaultValue={unit?.unit_type ?? "room"} className="field !py-2.5 text-[13px]">
+          {Object.entries(UNIT_TYPE_LABELS).map(([value, label]) => (
+            <option key={value} value={value}>
+              {label}
+            </option>
+          ))}
+        </select>
+      </div>
+      <div>
+        <label className="label">기준 인원</label>
+        <input name="capacity" defaultValue={unit?.capacity ?? ""} maxLength={40} className="field !py-2.5 text-[13px]" placeholder="예: 4인" />
+      </div>
+      <div>
+        <label className="label">주중·기본 요금(원)</label>
+        <input name="basePrice" defaultValue={unit?.base_price ?? ""} inputMode="numeric" className="field !py-2.5 text-[13px]" placeholder="예: 50000" />
+      </div>
+      <div>
+        <label className="label">주말 요금(원, 선택)</label>
+        <input name="weekendPrice" defaultValue={unit?.weekend_price ?? ""} inputMode="numeric" className="field !py-2.5 text-[13px]" placeholder="예: 70000" />
+      </div>
+      <div className="sm:col-span-2">
+        <label className="label">설명</label>
+        <input name="unitDescription" defaultValue={unit?.description ?? ""} maxLength={500} className="field !py-2.5 text-[13px]" placeholder="예: 데크와 전기만 제공. 텐트는 직접 준비" />
+      </div>
+      <div className="sm:col-span-2">
+        <label className="label">포함 사항 (쉼표로 구분)</label>
+        <input name="includes" defaultValue={(unit?.includes ?? []).join(", ")} className="field !py-2.5 text-[13px]" placeholder="전기, 데크, 주차" />
+      </div>
+      <div>
+        <label className="label">판매 상태</label>
+        <select name="unitStatus" defaultValue={unit?.status ?? "active"} className="field !py-2.5 text-[13px]">
+          <option value="active">판매 중</option>
+          <option value="hidden">숨김</option>
+        </select>
+      </div>
+      <div>
+        <label className="label">정렬</label>
+        <input name="unitSortOrder" defaultValue={unit?.sort_order ?? 0} inputMode="numeric" className="field !py-2.5 text-[13px]" />
+      </div>
+      <div className="sm:col-span-2 flex items-center gap-2">
+        <button type="submit" className="rounded-xl bg-forest-700 px-4 py-2.5 text-[12px] font-semibold text-cream-50">
+          {unit ? "옵션 저장" : "옵션 추가"}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function UnitsSection({ pension }: { pension: Pension }) {
+  const units = pension.units ?? [];
+
+  return (
+    <div className="mt-6 rounded-2xl border border-cream-200 bg-white p-5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="text-[13px] font-bold text-forest-800">객실 · 사이트 옵션 ({units.length})</h3>
+        <p className="text-[11px] text-forest-400">옵션마다 가격이 다르게 노출됩니다</p>
+      </div>
+
+      <ul className="mt-3 space-y-2">
+        {units.length === 0 && <li className="rounded-xl bg-cream-100 px-4 py-3 text-[12px] text-forest-500">등록된 옵션이 없습니다.</li>}
+        {units.map((unit) => (
+          <li key={unit.id} className="rounded-xl border border-cream-200">
+            <details>
+              <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-2 px-4 py-3">
+                <span className="flex flex-wrap items-center gap-2">
+                  <span className="text-[13px] font-semibold text-forest-800">{unit.name}</span>
+                  <span className="rounded-full bg-cream-100 px-2 py-0.5 text-[11px] text-forest-500">
+                    {UNIT_TYPE_LABELS[unit.unit_type] ?? unit.unit_type}
+                  </span>
+                  {unit.status === "hidden" && (
+                    <span className="rounded-full bg-stone-100 px-2 py-0.5 text-[11px] text-stone-500">숨김</span>
+                  )}
+                </span>
+                <span className="text-[12px] text-forest-600">
+                  {unit.base_price ? formatKrw(unit.base_price) : "상담"} {unit.weekend_price ? ` / 주말 ${formatKrw(unit.weekend_price)}` : ""}
+                </span>
+              </summary>
+              <div className="border-t border-cream-200 bg-cream-50/60 p-4">
+                <form action={saveUnit}>
+                  <UnitFields pensionId={pension.id} unit={unit} />
+                </form>
+                {unit.status === "active" && (
+                  <form action={hideUnit} className="mt-2">
+                    <input type="hidden" name="id" value={unit.id} />
+                    <button type="submit" className="text-[11px] font-medium text-stone-500 hover:text-red-600">
+                      이 옵션 숨기기
+                    </button>
+                  </form>
+                )}
+              </div>
+            </details>
+          </li>
+        ))}
+      </ul>
+
+      <details className="mt-3 rounded-xl border border-dashed border-forest-300/60 p-4">
+        <summary className="cursor-pointer text-[12px] font-semibold text-forest-700">+ 옵션 추가</summary>
+        <form action={saveUnit} className="mt-3">
+          <UnitFields pensionId={pension.id} />
+        </form>
+      </details>
+    </div>
+  );
+}
 
 function PensionFields({ pension }: { pension?: Pension }) {
   const roomsText = (pension?.rooms ?? [])
@@ -43,6 +174,26 @@ function PensionFields({ pension }: { pension?: Pension }) {
         <p className="mt-1 text-[11px] text-forest-400">공개 주소: /pensions/슬러그</p>
       </div>
       <div>
+        <label className="label">숙소 유형</label>
+        <select name="stayType" defaultValue={pension?.stay_type ?? "pension"} className="field !py-2.5 text-[13px]">
+          {STAY_TYPE_OPTIONS.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+      </div>
+      <div>
+        <label className="label">운영 단계</label>
+        <select name="stage" defaultValue={pension?.stage ?? "open"} className="field !py-2.5 text-[13px]">
+          {STAGE_OPTIONS.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+      </div>
+      <div>
         <label className="label">지역</label>
         <input name="region" defaultValue={pension?.region ?? ""} maxLength={80} className="field !py-2.5 text-[13px]" placeholder="예: 강원 횡성 청일면 봉명리" />
       </div>
@@ -63,8 +214,12 @@ function PensionFields({ pension }: { pension?: Pension }) {
         <input name="amenities" defaultValue={(pension?.amenities ?? []).join(", ")} className="field !py-2.5 text-[13px]" placeholder="주차, 마을 식당, 산책로" />
       </div>
       <div>
-        <label className="label">객실 (한 줄에 하나: 이름 | 인원 | 비고)</label>
-        <textarea name="rooms" defaultValue={roomsText} rows={2} className="field resize-y !py-2.5 text-[13px]" placeholder="20평형 | 4~6인 | 상담 후 안내" />
+        <label className="label">카드 메모 (배지 옆 짧은 설명)</label>
+        <input name="memo" defaultValue={pension?.memo ?? ""} maxLength={120} className="field !py-2.5 text-[13px]" placeholder="예: 오픈 준비 중 · 시범 등록" />
+      </div>
+      <div>
+        <label className="label">객실 요약 (한 줄에 하나: 이름 | 인원 | 비고)</label>
+        <textarea name="rooms" defaultValue={roomsText} rows={2} className="field resize-y !py-2.5 text-[13px]" placeholder="독채 A동 | 4인 | 상담 후 안내" />
       </div>
       <div>
         <label className="label">기본 요금(원, 비우면 &lsquo;상담 후 안내&rsquo;)</label>
@@ -108,27 +263,29 @@ function PensionFields({ pension }: { pension?: Pension }) {
 export default async function AdminPensionsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ saved?: string; error?: string }>;
+  searchParams: Promise<{ saved?: string; unitSaved?: string; error?: string }>;
 }) {
   const [params, pensions] = await Promise.all([searchParams, getAllPensions()]);
   const published = pensions.filter((pension) => pension.status === "published").length;
+  const totalUnits = pensions.reduce((sum, pension) => sum + (pension.units?.length ?? 0), 0);
 
   return (
     <div className="space-y-6">
       <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-clay-500">Pensions</p>
-          <h1 className="mt-1.5 font-serif text-2xl text-forest-900 sm:text-3xl">펜션 관리</h1>
+          <h1 className="mt-1.5 font-serif text-2xl text-forest-900 sm:text-3xl">숙소 · 요금 관리</h1>
           <p className="mt-1.5 text-[13px] text-forest-500">
-            위탁·제휴 펜션을 등록하면 공개 사이트 숙박 목록에 바로 반영됩니다. 총 {pensions.length}곳 · 공개 {published}곳
+            숙소 {pensions.length}곳 · 공개 {published}곳 · 옵션 {totalUnits}개. 옵션별 가격은 공개 사이트에 바로 반영됩니다.
           </p>
         </div>
       </header>
 
       {params.saved && (
-        <p className="rounded-2xl border border-emerald-200 bg-emerald-50 px-5 py-3.5 text-[13px] text-emerald-800">
-          저장되었습니다. 공개 상태라면 사이트에 반영됩니다.
-        </p>
+        <p className="rounded-2xl border border-emerald-200 bg-emerald-50 px-5 py-3.5 text-[13px] text-emerald-800">숙소 정보가 저장되었습니다.</p>
+      )}
+      {params.unitSaved && (
+        <p className="rounded-2xl border border-emerald-200 bg-emerald-50 px-5 py-3.5 text-[13px] text-emerald-800">옵션이 저장되었습니다.</p>
       )}
       {params.error && (
         <p className="rounded-2xl border border-red-200 bg-red-50 px-5 py-3.5 text-[13px] text-red-700">
@@ -137,9 +294,7 @@ export default async function AdminPensionsPage({
       )}
 
       <details className="card p-5" open={pensions.length === 0}>
-        <summary className="cursor-pointer text-[14px] font-semibold text-forest-800">
-          + 새 펜션 등록
-        </summary>
+        <summary className="cursor-pointer text-[14px] font-semibold text-forest-800">+ 새 펜션 등록</summary>
         <form action={savePension} className="mt-4">
           <PensionFields />
         </form>
@@ -164,13 +319,17 @@ export default async function AdminPensionsPage({
                     >
                       {STATUS_LABEL[pension.status] ?? pension.status}
                     </span>
+                    {pension.stage !== "open" && (
+                      <span className="rounded-full bg-clay-500/10 px-2 py-0.5 text-[11px] font-semibold text-clay-600">
+                        {STAGE_OPTIONS.find((option) => option.value === pension.stage)?.label ?? pension.stage}
+                      </span>
+                    )}
                     {pension.is_flagship && (
-                      <span className="rounded-full bg-clay-500/10 px-2 py-0.5 text-[11px] font-semibold text-clay-600">1호점</span>
+                      <span className="rounded-full bg-forest-500/10 px-2 py-0.5 text-[11px] font-semibold text-forest-700">1호점</span>
                     )}
                   </div>
                   <p className="mt-1 truncate text-[12px] text-forest-500">
-                    /pensions/{pension.slug} · {pension.region ?? "지역 미입력"} · 수수료 {pension.commission_rate}% ·{" "}
-                    {pension.base_price ? formatKrw(pension.base_price) : "요금 상담"}
+                    /pensions/{pension.slug} · {pension.region ?? "지역 미입력"} · 옵션 {pension.units?.length ?? 0}개 · 수수료 {pension.commission_rate}%
                   </p>
                 </div>
                 <span className="shrink-0 text-[12px] text-forest-400">수정</span>
@@ -179,6 +338,7 @@ export default async function AdminPensionsPage({
                 <form action={savePension}>
                   <PensionFields pension={pension} />
                 </form>
+                <UnitsSection pension={pension} />
               </div>
             </details>
           </li>
@@ -187,7 +347,7 @@ export default async function AdminPensionsPage({
 
       <p className="rounded-2xl border border-cream-200 bg-white px-5 py-4 text-[12px] leading-relaxed text-forest-500">
         삭제 대신 <strong className="font-semibold text-forest-700">보관</strong> 상태를 사용하세요. 이미 들어온 문의와
-        수익 기록이 함께 남고, 사이트에서는 내려갑니다.
+        수익 기록이 함께 남고, 사이트에서는 내려갑니다. 옵션도 삭제 대신 ‘숨김’으로 두면 과거 문의 기록이 유지됩니다.
       </p>
     </div>
   );

@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import SiteHeader from "@/components/site-header";
 import { getPensionBySlug } from "@/lib/data";
 import { formatKrw } from "@/lib/format";
+import { activeUnits, priceFrom, stageLabel, stayTypeLabel, UNIT_TYPE_LABELS } from "@/lib/stay";
 
 export const dynamic = "force-dynamic";
 
@@ -13,10 +14,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const pension = await getPensionBySlug(slug);
   if (!pension) return { title: "숙소를 찾을 수 없습니다" };
-  return {
-    title: pension.name,
-    description: pension.summary ?? "봉명리 여행 숙소 안내",
-  };
+  return { title: `${pension.name} | ${stayTypeLabel(pension.stay_type)}`, description: pension.summary ?? "봉명리 여행 숙소 안내" };
 }
 
 export default async function PensionDetailPage({ params }: Props) {
@@ -24,9 +22,11 @@ export default async function PensionDetailPage({ params }: Props) {
   const pension = await getPensionBySlug(slug);
   if (!pension) notFound();
 
-  const rooms = pension.rooms ?? [];
+  const units = activeUnits(pension);
   const amenities = pension.amenities ?? [];
   const paragraphs = (pension.description ?? pension.summary ?? "").split(/\n{2,}/).filter(Boolean);
+  const from = priceFrom(pension);
+  const isDemo = pension.stage !== "open";
 
   return (
     <>
@@ -49,12 +49,18 @@ export default async function PensionDetailPage({ params }: Props) {
               </Link>
             </nav>
             <div className="mt-6 flex flex-wrap items-center gap-2">
-              {pension.is_flagship && (
-                <span className="rounded-full bg-clay-500 px-2.5 py-1 text-[11px] font-semibold text-white">1호점 · 직영</span>
-              )}
-              <span className="rounded-full bg-white/10 px-2.5 py-1 text-[11px] text-cream-100/85 backdrop-blur">
-                {pension.region ?? "강원 횡성"}
+              <span className="rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-semibold text-cream-50">
+                {stayTypeLabel(pension.stay_type)}
               </span>
+              {pension.is_flagship && (
+                <span className="rounded-full bg-forest-700 px-2.5 py-1 text-[11px] font-semibold text-cream-50">1호점</span>
+              )}
+              {isDemo && (
+                <span className="rounded-full bg-clay-500 px-2.5 py-1 text-[11px] font-semibold text-white">
+                  {stageLabel(pension.stage)}
+                </span>
+              )}
+              <span className="rounded-full bg-white/10 px-2.5 py-1 text-[11px] text-cream-100/85">{pension.region ?? "강원 횡성"}</span>
             </div>
             <h1 className="mt-4 font-serif text-3xl text-cream-50 sm:text-4xl">{pension.name}</h1>
             <p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-cream-100/80">
@@ -64,64 +70,104 @@ export default async function PensionDetailPage({ params }: Props) {
         </section>
 
         <section className="wrap -mt-8 grid gap-8 lg:grid-cols-[1.2fr_0.8fr]">
-          <div className="card p-7 sm:p-9">
-            <h2 className="font-serif text-xl font-bold text-forest-800">숙소 소개</h2>
-            <div className="mt-4 space-y-4 text-[15px] leading-relaxed text-forest-600">
-              {paragraphs.length > 0 ? (
-                paragraphs.map((paragraph) => <p key={paragraph.slice(0, 24)}>{paragraph}</p>)
-              ) : (
-                <p>숙소 소개는 준비 중입니다. 문의 주시면 자세히 안내드립니다.</p>
+          <div className="space-y-8">
+            <div className="card p-7 sm:p-9">
+              <h2 className="font-serif text-xl font-bold text-forest-800">숙소 소개</h2>
+              <div className="mt-4 space-y-4 text-[15px] leading-relaxed text-forest-600">
+                {paragraphs.length > 0 ? (
+                  paragraphs.map((paragraph) => <p key={paragraph.slice(0, 24)}>{paragraph}</p>)
+                ) : (
+                  <p>숙소 소개는 준비 중입니다. 문의 주시면 자세히 안내드립니다.</p>
+                )}
+              </div>
+
+              {amenities.length > 0 && (
+                <>
+                  <h2 className="mt-9 font-serif text-xl font-bold text-forest-800">편의 시설</h2>
+                  <ul className="mt-3 flex flex-wrap gap-2">
+                    {amenities.map((amenity) => (
+                      <li key={amenity} className="chip !bg-cream-100 !text-forest-700">
+                        {amenity}
+                      </li>
+                    ))}
+                  </ul>
+                </>
               )}
             </div>
 
-            {amenities.length > 0 && (
-              <>
-                <h2 className="mt-10 font-serif text-xl font-bold text-forest-800">편의 시설</h2>
-                <ul className="mt-4 flex flex-wrap gap-2">
-                  {amenities.map((amenity) => (
-                    <li key={amenity} className="chip !bg-cream-100 !text-forest-700">
-                      {amenity}
+            <div className="card p-7 sm:p-9">
+              <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
+                <h2 className="font-serif text-xl font-bold text-forest-800">객실 · 사이트 옵션</h2>
+                <p className="text-[12px] text-forest-400">옵션마다 가격이 다릅니다 · {units.length}개</p>
+              </div>
+
+              {units.length === 0 ? (
+                <p className="mt-4 rounded-xl bg-cream-100 px-4 py-5 text-[13px] text-forest-500">
+                  옵션 정보는 상담으로 안내드립니다. 아래 문의 폼에 원하는 형태를 적어 주세요.
+                </p>
+              ) : (
+                <ul className="mt-5 space-y-3">
+                  {units.map((unit) => (
+                    <li key={unit.id} className="rounded-2xl border border-cream-200 bg-cream-50/60 p-5">
+                      <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="text-[15px] font-semibold text-forest-900">{unit.name}</span>
+                            <span className="rounded-full bg-white px-2 py-0.5 text-[11px] font-medium text-forest-500 ring-1 ring-cream-300">
+                              {UNIT_TYPE_LABELS[unit.unit_type] ?? unit.unit_type}
+                            </span>
+                            {unit.capacity && <span className="text-[12px] text-forest-500">{unit.capacity} 기준</span>}
+                          </div>
+                          {unit.description && (
+                            <p className="mt-2 text-[13px] leading-relaxed text-forest-600">{unit.description}</p>
+                          )}
+                          {(unit.includes ?? []).length > 0 && (
+                            <ul className="mt-3 flex flex-wrap gap-1.5">
+                              {(unit.includes ?? []).map((item) => (
+                                <li key={item} className="rounded-full bg-white px-2.5 py-1 text-[11px] text-forest-600 ring-1 ring-cream-200">
+                                  {item}
+                                </li>
+                              ))}
+                            </ul>
+                          )}
+                        </div>
+                        <div className="shrink-0 text-left sm:text-right">
+                          <p className="font-serif text-lg text-forest-800">
+                            {unit.base_price ? `${formatKrw(unit.base_price)}~` : "상담 후 안내"}
+                          </p>
+                          {unit.weekend_price && (
+                            <p className="text-[11px] text-forest-400">주말 {formatKrw(unit.weekend_price)}</p>
+                          )}
+                          <Link
+                            href={`/?pension=${pension.slug}&unit=${unit.id}#inquiry`}
+                            className="mt-3 inline-flex items-center justify-center rounded-full bg-forest-700 px-4 py-2 text-[12px] font-semibold text-cream-50 hover:bg-forest-800"
+                          >
+                            이 옵션으로 문의
+                          </Link>
+                        </div>
+                      </div>
                     </li>
                   ))}
                 </ul>
-              </>
-            )}
+              )}
 
-            <h2 className="mt-10 font-serif text-xl font-bold text-forest-800">객실</h2>
-            {rooms.length > 0 ? (
-              <div className="mt-4 overflow-hidden rounded-2xl border border-cream-200">
-                <table className="w-full text-left text-[14px]">
-                  <thead className="bg-cream-100 text-[12px] text-forest-500">
-                    <tr>
-                      <th className="px-4 py-3 font-semibold">객실</th>
-                      <th className="px-4 py-3 font-semibold">기준 인원</th>
-                      <th className="px-4 py-3 font-semibold">요금</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-cream-200">
-                    {rooms.map((room) => (
-                      <tr key={room.name} className="bg-white">
-                        <td className="px-4 py-3 font-medium text-forest-800">{room.name}</td>
-                        <td className="px-4 py-3 text-forest-600">{room.capacity ?? "상담"}</td>
-                        <td className="px-4 py-3 text-forest-600">{room.note ?? "상담 후 안내"}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            ) : (
-              <p className="mt-3 text-[14px] text-forest-500">객실 구성은 상담으로 안내드립니다.</p>
-            )}
+              {isDemo && (
+                <p className="mt-5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-[12px] leading-relaxed text-amber-900">
+                  이 숙소는 <strong className="font-semibold">{stageLabel(pension.stage)}</strong> 상태입니다. 표시된
+                  요금과 옵션은 확정 전 예시이며, 실제 예약은 상담으로 안내드립니다.
+                </p>
+              )}
+            </div>
           </div>
 
           <aside className="lg:sticky lg:top-24 lg:h-fit">
             <div className="card p-7">
-              <p className="text-[12px] text-forest-400">1박 기준</p>
+              <p className="text-[12px] text-forest-400">1박 최저</p>
               <p className="mt-1 font-serif text-2xl text-forest-800">
-                {pension.base_price ? `${formatKrw(pension.base_price)}~` : "상담 후 안내"}
+                {from ? `${formatKrw(from)}~` : "상담 후 안내"}
               </p>
               <p className="mt-2 text-[12px] leading-relaxed text-forest-400">
-                성수기·인원·체험 프로그램에 따라 달라집니다. 시범 운영 기간에는 상담으로 확정합니다.
+                주중·주말, 인원, 옵션에 따라 달라집니다. 시범 운영 기간에는 상담으로 확정합니다.
               </p>
 
               <dl className="mt-6 space-y-3 border-t border-cream-200 pt-5 text-[13px]">
@@ -131,9 +177,11 @@ export default async function PensionDetailPage({ params }: Props) {
                 </div>
                 <div className="flex justify-between gap-4">
                   <dt className="text-forest-400">문의</dt>
-                  <dd className="text-right font-medium text-forest-700">
-                    {pension.contact_phone ?? "홈페이지 문의 폼"}
-                  </dd>
+                  <dd className="text-right font-medium text-forest-700">{pension.contact_phone ?? "홈페이지 문의 폼"}</dd>
+                </div>
+                <div className="flex justify-between gap-4">
+                  <dt className="text-forest-400">옵션</dt>
+                  <dd className="text-right font-medium text-forest-700">{units.length}개</dd>
                 </div>
               </dl>
 

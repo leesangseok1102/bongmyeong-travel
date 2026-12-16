@@ -55,6 +55,7 @@ export async function POST(request: NextRequest) {
   const checkOut = raw(body.checkOut, 10);
   const guestsRaw = Number(body.guests ?? 0);
   const pensionId = raw(body.pensionId, 40);
+  const unitId = raw(body.unitId, 40);
   const consent = body.consent === true;
 
   if (!guestName || guestName.length < 1) {
@@ -125,10 +126,35 @@ export async function POST(request: NextRequest) {
       resolvedPensionId = (pension as { id: string } | null)?.id ?? null;
     }
 
+    let resolvedUnit: { id: string; name: string; base_price: number | null } | null = null;
+    if (unitId) {
+      const { data: unit } = await client
+        .from("units")
+        .select("id, name, base_price, pension_id, status")
+        .eq("id", unitId)
+        .eq("status", "active")
+        .maybeSingle();
+
+      const typedUnit = unit as
+        | { id: string; name: string; base_price: number | null; pension_id: string }
+        | null;
+
+      if (typedUnit) {
+        resolvedUnit = { id: typedUnit.id, name: typedUnit.name, base_price: typedUnit.base_price };
+        // 옵션 소속 숙소가 지정되지 않았으면 옵션의 숙소를 따른다.
+        if (!resolvedPensionId) resolvedPensionId = typedUnit.pension_id;
+        // 다른 숙소의 옵션이면 무시한다.
+        if (resolvedPensionId && typedUnit.pension_id !== resolvedPensionId) resolvedUnit = null;
+      }
+    }
+
     const { data, error } = await client
       .from("inquiries")
       .insert({
         pension_id: resolvedPensionId,
+        unit_id: resolvedUnit?.id ?? null,
+        unit_name: resolvedUnit?.name ?? null,
+        unit_price: resolvedUnit?.base_price ?? null,
         guest_name: guestName,
         phone: phoneRaw,
         email: email ?? null,

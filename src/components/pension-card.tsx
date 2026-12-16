@@ -1,10 +1,19 @@
 import Link from "next/link";
 import type { Pension } from "@/lib/types";
 import { formatKrw } from "@/lib/format";
+import { activeUnits, priceFrom, stageLabel, stayTypeLabel } from "@/lib/stay";
+
+const STAGE_STYLES: Record<string, string> = {
+  open: "bg-cream-50/15 text-cream-100",
+  preparing: "bg-amber-400/90 text-amber-950",
+  demo: "bg-clay-500/95 text-white",
+};
 
 export default function PensionCard({ pension }: { pension: Pension }) {
-  const rooms = pension.rooms ?? [];
-  const amenities = (pension.amenities ?? []).slice(0, 4);
+  const units = activeUnits(pension);
+  const price = priceFrom(pension);
+  const typeLabel = stayTypeLabel(pension.stay_type);
+  const stage = pension.stage ?? "open";
 
   return (
     <article className="group flex h-full flex-col overflow-hidden rounded-3xl border border-cream-200 bg-white shadow-card transition hover:-translate-y-1 hover:shadow-soft">
@@ -18,31 +27,47 @@ export default function PensionCard({ pension }: { pension: Pension }) {
           </defs>
           <rect width="400" height="160" fill={`url(#pc-${pension.id})`} />
           <circle cx="310" cy="44" r="26" fill="#f2e9da" opacity="0.35" />
-          <path d="M0 120 L60 96 L110 112 L170 86 L230 110 L290 88 L350 112 L400 96 L400 160 L0 160 Z" fill="#4c6b4e" opacity="0.5" />
+          {pension.stay_type === "camping" ? (
+            <g fill="#0f1811">
+              <path d="M150 128 l40 -58 l40 58 z" />
+              <path d="M206 128 l28 -40 l28 40 z" opacity="0.85" />
+              <path d="M96 132 l18 -26 l18 26 z" opacity="0.75" />
+            </g>
+          ) : (
+            <g fill="#0f1811">
+              <path d="M210 128 v-28 l28 -22 l28 22 v28 h-16 v-18 h-24 v18 z" opacity="0.9" />
+              <path d="M286 132 v-20 l20 -16 l20 16 v20 h-12 v-13 h-16 v13 z" opacity="0.7" />
+            </g>
+          )}
           <path d="M0 140 L70 122 L140 140 L210 120 L280 142 L350 124 L400 140 L400 160 L0 160 Z" fill="#1c2b22" />
         </svg>
         <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/35 to-transparent" />
-        <div className="absolute left-4 top-4 flex flex-wrap gap-2">
+        <div className="absolute left-4 top-4 flex flex-wrap gap-1.5">
+          <span className="rounded-full bg-white/15 px-2.5 py-1 text-[11px] font-semibold text-cream-50 backdrop-blur">
+            {typeLabel}
+          </span>
           {pension.is_flagship && (
-            <span className="rounded-full bg-clay-500/95 px-2.5 py-1 text-[11px] font-semibold text-white">
-              1호점 · 직영
+            <span className="rounded-full bg-forest-700/90 px-2.5 py-1 text-[11px] font-semibold text-cream-50">
+              1호점
             </span>
           )}
-          <span className="rounded-full bg-cream-50/15 px-2.5 py-1 text-[11px] font-medium text-cream-100 backdrop-blur">
-            {pension.region ?? "강원 횡성"}
-          </span>
+          {stage !== "open" && (
+            <span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${STAGE_STYLES[stage] ?? STAGE_STYLES.open}`}>
+              {stageLabel(stage)}
+            </span>
+          )}
         </div>
       </div>
 
       <div className="flex flex-1 flex-col p-6">
         <h3 className="font-serif text-xl font-bold text-forest-800">{pension.name}</h3>
-        <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-forest-600">
+        <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-forest-600">
           {pension.summary ?? "봉명리 안의 조용한 숙소입니다."}
         </p>
 
-        {amenities.length > 0 && (
+        {(pension.amenities ?? []).length > 0 && (
           <ul className="mt-4 flex flex-wrap gap-1.5">
-            {amenities.map((amenity) => (
+            {(pension.amenities ?? []).slice(0, 3).map((amenity) => (
               <li key={amenity} className="chip">
                 {amenity}
               </li>
@@ -50,33 +75,28 @@ export default function PensionCard({ pension }: { pension: Pension }) {
           </ul>
         )}
 
-        <dl className="mt-5 grid grid-cols-2 gap-3 border-t border-cream-200 pt-4 text-[13px]">
-          <div>
-            <dt className="text-forest-400">객실</dt>
-            <dd className="mt-0.5 font-semibold text-forest-700">
-              {rooms.length > 0 ? `${rooms.length}개 타입` : "상담 후 안내"}
-            </dd>
+        <div className="mt-auto pt-5">
+          <div className="flex items-end justify-between gap-3 border-t border-cream-200 pt-4">
+            <div>
+              <p className="text-[11px] text-forest-400">
+                {units.length > 0 ? `${units.length}개 옵션` : "옵션 상담"}
+              </p>
+              <p className="mt-0.5 font-serif text-lg text-forest-800">
+                {price ? `${formatKrw(price)}~` : "상담 후 안내"}
+              </p>
+            </div>
+            <Link
+              href={`/pensions/${pension.slug}`}
+              className="rounded-full border border-forest-300/70 px-4 py-2 text-[12px] font-semibold text-forest-700 transition hover:border-forest-500 hover:bg-forest-50"
+            >
+              옵션 보기
+            </Link>
           </div>
-          <div>
-            <dt className="text-forest-400">요금</dt>
-            <dd className="mt-0.5 font-semibold text-forest-700">
-              {pension.base_price ? `${formatKrw(pension.base_price)}~` : "상담 후 안내"}
-            </dd>
-          </div>
-        </dl>
-
-        <div className="mt-5 flex items-center gap-2">
-          <Link
-            href={`/pensions/${pension.slug}`}
-            className="inline-flex flex-1 items-center justify-center rounded-full border border-forest-300/70 px-4 py-2.5 text-[13px] font-semibold text-forest-700 transition hover:border-forest-500 hover:bg-forest-50"
-          >
-            자세히 보기
-          </Link>
           <Link
             href={`/?pension=${pension.slug}#inquiry`}
-            className="inline-flex flex-1 items-center justify-center rounded-full bg-forest-700 px-4 py-2.5 text-[13px] font-semibold text-cream-50 transition hover:bg-forest-800"
+            className="mt-2 flex w-full items-center justify-center rounded-full bg-forest-700 px-4 py-2.5 text-[12px] font-semibold text-cream-50 transition hover:bg-forest-800"
           >
-            문의하기
+            예약 문의
           </Link>
         </div>
       </div>

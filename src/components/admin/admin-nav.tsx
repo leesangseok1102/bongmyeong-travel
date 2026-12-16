@@ -6,7 +6,8 @@ import { usePathname } from "next/navigation";
 const ITEMS = [
   { href: "/admin", label: "대시보드", exact: true },
   { href: "/admin/inquiries", label: "예약·문의" },
-  { href: "/admin/pensions", label: "펜션 관리" },
+  { href: "/admin/pensions", label: "숙소·요금" },
+  { href: "/admin/partners", label: "파트너 상담" },
   { href: "/admin/revenue", label: "수익·수수료" },
 ];
 

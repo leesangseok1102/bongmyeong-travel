@@ -9,6 +9,10 @@ import { assertAdmin, endSession, startSession, verifyPassword, verifyUsername }
 
 const INQUIRY_STATUSES = ["pending", "confirmed", "completed", "cancelled"] as const;
 const PENSION_STATUSES = ["draft", "published", "archived"] as const;
+const STAY_TYPES = ["experience", "pension", "camping", "guesthouse"] as const;
+const PENSION_STAGES = ["open", "preparing", "demo"] as const;
+const UNIT_TYPES = ["room", "house", "site", "deck", "glamping"] as const;
+const PARTNER_STATUSES = ["new", "contacted", "proposal", "contracted", "closed"] as const;
 
 const LOGIN_WINDOW_MINUTES = 15;
 const LOGIN_MAX_FAILURES = 5;
@@ -179,6 +183,13 @@ export async function savePension(formData: FormData) {
     is_flagship: formData.get("isFlagship") === "on",
     sort_order: number(formData, "sortOrder") ?? 0,
     contact_phone: text(formData, "contactPhone", 40) || null,
+    stay_type: STAY_TYPES.includes(text(formData, "stayType", 20) as (typeof STAY_TYPES)[number])
+      ? text(formData, "stayType", 20)
+      : "pension",
+    stage: PENSION_STAGES.includes(text(formData, "stage", 20) as (typeof PENSION_STAGES)[number])
+      ? text(formData, "stage", 20)
+      : "open",
+    memo: text(formData, "memo", 120) || null,
     updated_at: new Date().toISOString(),
   };
 
@@ -221,4 +232,105 @@ export async function updateCommissionRate(formData: FormData) {
 
   revalidatePath("/admin/revenue");
   redirect(`/admin/revenue?updated=1`);
+}
+
+export async function saveUnit(formData: FormData) {
+  await assertAdmin();
+
+  const id = text(formData, "id", 40);
+  const pensionId = text(formData, "pensionId", 40);
+  const name = text(formData, "name", 80);
+  const unitTypeInput = text(formData, "unitType", 20);
+
+  if (!pensionId || !name) redirect("/admin/pensions?error=unit");
+
+  const unitType = UNIT_TYPES.includes(unitTypeInput as (typeof UNIT_TYPES)[number]) ? unitTypeInput : "room";
+  const status = text(formData, "unitStatus", 20) === "hidden" ? "hidden" : "active";
+
+  const payload = {
+    pension_id: pensionId,
+    name,
+    unit_type: unitType,
+    capacity: text(formData, "capacity", 40) || null,
+    base_price: number(formData, "basePrice"),
+    weekend_price: number(formData, "weekendPrice"),
+    description: text(formData, "unitDescription", 500) || null,
+    includes: parseAmenities(text(formData, "includes", 400)),
+    status,
+    sort_order: number(formData, "unitSortOrder") ?? 0,
+    updated_at: new Date().toISOString(),
+  };
+
+  const client = db();
+  const { error } = id
+    ? await client.from("units").update(payload).eq("id", id)
+    : await client.from("units").insert(payload);
+
+  if (error) {
+    console.error("[admin] 옵션 저장 실패", error);
+    redirect("/admin/pensions?error=unit");
+  }
+
+  revalidatePath("/");
+  revalidatePath("/admin/pensions");
+  redirect("/admin/pensions?unitSaved=1");
+}
+
+export async function hideUnit(formData: FormData) {
+  await assertAdmin();
+  const id = text(formData, "id", 40);
+  if (!id) redirect("/admin/pensions?error=unit");
+
+  const { error } = await db().from("units").update({ status: "hidden", updated_at: new Date().toISOString() }).eq("id", id);
+  if (error) {
+    console.error("[admin] 옵션 숨김 실패", error);
+    redirect("/admin/pensions?error=unit");
+  }
+
+  revalidatePath("/");
+  revalidatePath("/admin/pensions");
+  redirect("/admin/pensions?unitSaved=1");
+}
+
+export async function updatePartnerInquiryStatus(formData: FormData) {
+  await assertAdmin();
+  const id = text(formData, "id", 40);
+  const status = text(formData, "status", 20);
+
+  if (!id || !PARTNER_STATUSES.includes(status as (typeof PARTNER_STATUSES)[number])) {
+    redirect("/admin/partners?error=invalid");
+  }
+
+  const { error } = await db()
+    .from("partner_inquiries")
+    .update({ status, updated_at: new Date().toISOString() })
+    .eq("id", id);
+
+  if (error) {
+    console.error("[admin] 파트너 상담 상태 변경 실패", error);
+    redirect("/admin/partners?error=update");
+  }
+
+  revalidatePath("/admin/partners");
+  revalidatePath("/admin");
+  redirect("/admin/partners?updated=1");
+}
+
+export async function savePartnerMemo(formData: FormData) {
+  await assertAdmin();
+  const id = text(formData, "id", 40);
+  if (!id) redirect("/admin/partners?error=invalid");
+
+  const { error } = await db()
+    .from("partner_inquiries")
+    .update({ admin_memo: text(formData, "adminMemo", 1000) || null, updated_at: new Date().toISOString() })
+    .eq("id", id);
+
+  if (error) {
+    console.error("[admin] 파트너 메모 저장 실패", error);
+    redirect("/admin/partners?error=update");
+  }
+
+  revalidatePath("/admin/partners");
+  redirect("/admin/partners?updated=1");
 }

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { getChannelStats, getInquiryCounts, getMonthlyInquiryCount, getRecentInquiries } from "@/lib/data";
+import { getChannelStats, getInquiryCounts, getMonthlyInquiryCount, getPartnerInquiryCount, getRecentInquiries } from "@/lib/data";
 import { hasDatabaseConfig } from "@/lib/supabase";
 import { channelLabel } from "@/lib/channel";
 import { formatDateTime, monthInSeoul, STATUS_CLASSES, STATUS_LABELS, stayLabel } from "@/lib/format";
@@ -14,11 +14,12 @@ export const metadata: Metadata = {
 
 export default async function AdminDashboardPage() {
   const month = monthInSeoul();
-  const [counts, monthCount, channels, recent] = await Promise.all([
+  const [counts, monthCount, channels, recent, partnerNew] = await Promise.all([
     getInquiryCounts(),
     getMonthlyInquiryCount(month),
     getChannelStats(30),
     getRecentInquiries(6),
+    getPartnerInquiryCount(),
   ]);
 
   const maxVisits = Math.max(1, ...channels.map((item) => item.visits));
@@ -116,6 +117,12 @@ export default async function AdminDashboardPage() {
                 <span>확정 후 견적 미입력</span>
                 <Link href="/admin/inquiries?status=confirmed" className="rounded-full bg-cream-100 px-3 py-1 font-semibold text-forest-700">
                   견적 입력
+                </Link>
+              </li>
+              <li className="flex items-center justify-between gap-3">
+                <span>파트너 상담 신규</span>
+                <Link href="/admin/partners?status=new" className="rounded-full bg-cream-100 px-3 py-1 font-semibold text-forest-700">
+                  {partnerNew}건
                 </Link>
               </li>
               <li className="flex items-center justify-between gap-3">

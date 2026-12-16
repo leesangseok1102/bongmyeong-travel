@@ -144,7 +144,8 @@ export default async function AdminInquiriesPage({
                       ) : null}
                     </div>
                     <p className="truncate text-[12px] text-forest-500">
-                      {inquiry.pensions?.name ?? "숙소 미지정"} · {stayLabel(inquiry.check_in, inquiry.check_out)} ·{" "}
+                      {inquiry.pensions?.name ?? "숙소 미지정"}
+                      {inquiry.unit_name ? ` · ${inquiry.unit_name}` : ""} · {stayLabel(inquiry.check_in, inquiry.check_out)} ·{" "}
                       {inquiry.guests ?? 1}명 · {inquiry.phone}
                     </p>
                   </div>
@@ -163,6 +164,14 @@ export default async function AdminInquiriesPage({
                           {inquiry.phone}
                         </a>
                         {inquiry.email && <span className="block text-[12px] font-normal text-forest-500">{inquiry.email}</span>}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-forest-400">숙소 · 옵션</dt>
+                      <dd className="mt-0.5 font-medium text-forest-800">
+                        {inquiry.pensions?.name ?? "숙소 미지정"}
+                        {inquiry.unit_name ? ` · ${inquiry.unit_name}` : ""}
+                        {inquiry.unit_price ? ` (${formatKrw(inquiry.unit_price)}~)` : ""}
                       </dd>
                     </div>
                     <div>

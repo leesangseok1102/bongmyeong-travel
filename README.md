@@ -8,13 +8,23 @@
 
 | 경로 | 설명 |
 | --- | --- |
-| `/` | 공개 랜딩: 숙소 목록, 마을 소개, 운영대행 안내, 숙박·문의 폼 |
-| `/pensions/[slug]` | 숙소 상세 |
+| `/` | 공개 랜딩: 숙소 유형 필터, 숙소·옵션(객실/사이트) 안내, 숙박 문의 |
+| `/pensions/[slug]` | 숙소 상세: 옵션별 가격과 옵션 지정 문의 |
+| `/partner` | 파트너 안내: 펜션 사업자·개인 주택 집주인 대상 서비스와 요금 |
+| `/partner/login` · `/partner/portal` | 파트너 전용 로그인·포털(위탁 현황·정산) |
 | `/admin/login` | 운영자 로그인 |
 | `/admin` | 대시보드(문의 현황·채널별 유입) |
 | `/admin/inquiries` | 예약·문의 목록, 상태 변경, 견적·메모 |
-| `/admin/pensions` | 펜션 등록·수정·공개 상태 관리 |
-| `/admin/revenue` | 펜션별 매출·위탁 수수료 요약, 수수료율 관리 |
+| `/admin/pensions` | 숙소 등록·수정 + 객실·사이트 옵션별 가격 관리 |
+| `/admin/partners` | 파트너 상담 접수 관리 |
+| `/admin/revenue` | 숙소별 매출·위탁 수수료 요약, 수수료율 관리 |
+
+## 숙소 구조
+
+- `pensions`: 숙소(Property). `stay_type`(체험숙박/펜션·독채/캠핑·글램핑/민박), `stage`(운영 중/오픈 준비 중/시범 데모).
+- `units`: 숙소 아래 객실·독채·캠핑 사이트·글램핑 등 **개별 판매 단위와 가격**(`base_price`, `weekend_price`).
+  소비자 화면과 문의 폼은 이 옵션 단위로 가격을 보여 주고, 문의에는 선택한 옵션 이름·가격이 함께 저장됩니다.
+- 시드에는 고라데이마을 숙박(1호점)과 캠핑·글램핑, 제휴 2호점, 독채 민박 시범 데모가 들어 있습니다.
 
 ## SNS 유입 추적
 
@@ -36,6 +46,9 @@
 | `ADMIN_USERNAME` | 관리자 아이디 (기본 `admin`) |
 | `ADMIN_PASSWORD_HASH` | `scrypt$<saltHex>$<hashHex>` 형식의 비밀번호 해시 |
 | `ADMIN_SESSION_SECRET` | 세션 쿠키 서명 키 (32자 이상 랜덤) |
+| `PARTNER_USERNAME` | 파트너 포털 아이디 (기본 `partner`) |
+| `PARTNER_PASSWORD_HASH` | 파트너 비밀번호 해시 (같은 형식) |
+| `PARTNER_SESSION_SECRET` | 파트너 세션 서명 키 (비우면 `ADMIN_SESSION_SECRET` 사용) |
 
 비밀번호 해시 생성:
 
@@ -45,8 +58,8 @@ node scripts/hash-password.mjs "사용할-비밀번호"
 
 ## 데이터베이스
 
-`supabase/schema.sql`을 Supabase SQL Editor에서 한 번 실행합니다. 테이블·인덱스·트리거와
-RLS(공개 역할 전면 차단)가 함께 적용되고, 고라데이마을 숙박(1호점) 시드가 들어갑니다.
+`supabase/schema.sql` 실행 후 `supabase/2026-12-16-expansion.sql`을 실행합니다. 테이블·인덱스·트리거와
+RLS(공개 역할 전면 차단)가 함께 적용되고, 숙소·옵션 시드가 들어갑니다. 두 파일 모두 여러 번 실행해도 안전합니다.
 
 ## 로컬 실행
 
