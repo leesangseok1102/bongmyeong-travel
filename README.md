@@ -1,0 +1,66 @@
+# 봉명리 여행 (Bongmyeong Travel)
+
+강원 횡성군 청일면 봉명리의 숙박·체험을 안내하고, 펜션 위탁 운영(예약·홍보·시설/수익 관리)을
+데모로 보여 주는 공개 웹사이트입니다. Next.js(App Router) + TypeScript + Tailwind CSS,
+데이터는 Supabase(무료 티어), 배포는 Vercel(Hobby) 기준입니다.
+
+## 구성
+
+| 경로 | 설명 |
+| --- | --- |
+| `/` | 공개 랜딩: 숙소 목록, 마을 소개, 운영대행 안내, 숙박·문의 폼 |
+| `/pensions/[slug]` | 숙소 상세 |
+| `/admin/login` | 운영자 로그인 |
+| `/admin` | 대시보드(문의 현황·채널별 유입) |
+| `/admin/inquiries` | 예약·문의 목록, 상태 변경, 견적·메모 |
+| `/admin/pensions` | 펜션 등록·수정·공개 상태 관리 |
+| `/admin/revenue` | 펜션별 매출·위탁 수수료 요약, 수수료율 관리 |
+
+## SNS 유입 추적
+
+공유 링크에 파라미터를 붙이면 방문과 문의에 채널이 함께 저장됩니다.
+
+- `https://<도메인>/?utm_source=youtube`
+- `https://<도메인>/?utm_source=instagram&utm_campaign=겨울`
+- `https://<도메인>/?from=tiktok`, `/?from=threads`
+
+지원 별칭: youtube/yt, instagram/insta/ig, tiktok, threads, naver, kakao, google 등.
+파라미터가 없으면 리퍼러로 추정하고, 그것도 없으면 `direct`로 기록합니다.
+
+## 환경변수
+
+| 이름 | 설명 |
+| --- | --- |
+| `SUPABASE_URL` | Supabase 프로젝트 URL (`https://xxxx.supabase.co`) |
+| `SUPABASE_SERVICE_ROLE_KEY` | Supabase service_role 키 (서버 전용, 절대 공개 금지) |
+| `ADMIN_USERNAME` | 관리자 아이디 (기본 `admin`) |
+| `ADMIN_PASSWORD_HASH` | `scrypt$<saltHex>$<hashHex>` 형식의 비밀번호 해시 |
+| `ADMIN_SESSION_SECRET` | 세션 쿠키 서명 키 (32자 이상 랜덤) |
+
+비밀번호 해시 생성:
+
+```bash
+node scripts/hash-password.mjs "사용할-비밀번호"
+```
+
+## 데이터베이스
+
+`supabase/schema.sql`을 Supabase SQL Editor에서 한 번 실행합니다. 테이블·인덱스·트리거와
+RLS(공개 역할 전면 차단)가 함께 적용되고, 고라데이마을 숙박(1호점) 시드가 들어갑니다.
+
+## 로컬 실행
+
+```bash
+npm install
+cp .env.example .env.local   # 값 채우기
+npm run dev                  # http://localhost:3000
+npm run build                # 배포 전 빌드 검증
+```
+
+## 보안 메모
+
+- DB 접근은 모두 서버 컴포넌트·서버 액션·라우트 핸들러에서 service_role 키로만 수행합니다.
+  브라우저에는 Supabase 키가 전혀 내려가지 않습니다.
+- 관리자 세션은 HMAC 서명된 httpOnly 쿠키(8시간)이며, 비밀번호는 scrypt 해시로만 보관합니다.
+- 로그인은 IP 기준 15분에 5회 실패 시 잠깁니다.
+- 문의 폼은 허니팟 + IP 해시 기준 시간당 8건 제한으로 스팸을 줄입니다.

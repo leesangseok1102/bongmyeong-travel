@@ -1,0 +1,213 @@
+import { db } from "./supabase";
+import type { Inquiry, Pension } from "./types";
+
+export type ChannelStat = { channel: string; visits: number; inquiries: number };
+
+export async function getPublishedPensions(): Promise<Pension[]> {
+  try {
+    const { data, error } = await db()
+      .from("pensions")
+      .select("*")
+      .eq("status", "published")
+      .order("is_flagship", { ascending: false })
+      .order("sort_order", { ascending: true })
+      .order("created_at", { ascending: true });
+
+    if (error) throw error;
+    return (data ?? []) as Pension[];
+  } catch (error) {
+    console.error("[data] getPublishedPensions 실패", error);
+    return [];
+  }
+}
+
+export async function getPensionBySlug(slug: string): Promise<Pension | null> {
+  try {
+    const { data, error } = await db()
+      .from("pensions")
+      .select("*")
+      .eq("slug", slug)
+      .eq("status", "published")
+      .maybeSingle();
+
+    if (error) throw error;
+    return (data as Pension) ?? null;
+  } catch (error) {
+    console.error("[data] getPensionBySlug 실패", error);
+    return null;
+  }
+}
+
+export async function getAllPensions(): Promise<Pension[]> {
+  try {
+    const { data, error } = await db()
+      .from("pensions")
+      .select("*")
+      .order("is_flagship", { ascending: false })
+      .order("sort_order", { ascending: true })
+      .order("created_at", { ascending: true });
+
+    if (error) throw error;
+    return (data ?? []) as Pension[];
+  } catch (error) {
+    console.error("[data] getAllPensions 실패", error);
+    return [];
+  }
+}
+
+export type InquiryFilters = {
+  status?: string;
+  pensionId?: string;
+  channel?: string;
+  limit?: number;
+};
+
+export async function listInquiries(filters: InquiryFilters = {}): Promise<Inquiry[]> {
+  try {
+    let query = db()
+      .from("inquiries")
+      .select("*, pensions(name, slug)")
+      .order("created_at", { ascending: false })
+      .limit(filters.limit ?? 200);
+
+    if (filters.status) query = query.eq("status", filters.status);
+    if (filters.pensionId) query = query.eq("pension_id", filters.pensionId);
+    if (filters.channel) query = query.eq("channel", filters.channel);
+
+    const { data, error } = await query;
+    if (error) throw error;
+    return (data ?? []) as unknown as Inquiry[];
+  } catch (error) {
+    console.error("[data] listInquiries 실패", error);
+    return [];
+  }
+}
+
+export async function getInquiryCounts(): Promise<Record<string, number>> {
+  const counts = { pending: 0, confirmed: 0, completed: 0, cancelled: 0, total: 0 };
+  try {
+    const { data, error } = await db().from("inquiries").select("status");
+    if (error) throw error;
+    for (const row of data ?? []) {
+      const status = (row as { status: string }).status;
+      counts.total += 1;
+      if (status in counts) counts[status as keyof typeof counts] += 1;
+    }
+  } catch (error) {
+    console.error("[data] getInquiryCounts 실패", error);
+  }
+  return counts;
+}
+
+export async function getMonthlyInquiryCount(month: string): Promise<number> {
+  try {
+    const [year, monthNumber] = month.split("-").map((part) => Number(part));
+    const start = `${month}-01T00:00:00+09:00`;
+    const nextMonth = new Date(Date.UTC(year, monthNumber, 1)).toISOString().slice(0, 10);
+    const { count, error } = await db()
+      .from("inquiries")
+      .select("id", { count: "exact", head: true })
+      .gte("created_at", start)
+      .lt("created_at", `${nextMonth}T00:00:00+09:00`);
+    if (error) throw error;
+    return count ?? 0;
+  } catch (error) {
+    console.error("[data] getMonthlyInquiryCount 실패", error);
+    return 0;
+  }
+}
+
+export async function getRecentInquiries(limit = 6): Promise<Inquiry[]> {
+  return listInquiries({ limit });
+}
+
+export async function getChannelStats(sinceDays = 30): Promise<ChannelStat[]> {
+  const since = new Date();
+  since.setDate(since.getDate() - sinceDays);
+
+  const visits = new Map<string, number>();
+  const inquiries = new Map<string, number>();
+
+  try {
+    const { data: visitRows, error: visitError } = await db()
+      .from("visits")
+      .select("channel")
+      .gte("created_at", since.toISOString());
+    if (visitError) throw visitError;
+    for (const row of visitRows ?? []) {
+      const channel = ((row as { channel: string | null }).channel ?? "direct") || "direct";
+      visits.set(channel, (visits.get(channel) ?? 0) + 1);
+    }
+
+    const { data: inquiryRows, error: inquiryError } = await db()
+      .from("inquiries")
+      .select("channel")
+      .gte("created_at", since.toISOString());
+    if (inquiryError) throw inquiryError;
+    for (const row of inquiryRows ?? []) {
+      const channel = ((row as { channel: string | null }).channel ?? "direct") || "direct";
+      inquiries.set(channel, (inquiries.get(channel) ?? 0) + 1);
+    }
+  } catch (error) {
+    console.error("[data] getChannelStats 실패", error);
+  }
+
+  const channels = new Set([...visits.keys(), ...inquiries.keys()]);
+  return Array.from(channels)
+    .map((channel) => ({
+      channel,
+      visits: visits.get(channel) ?? 0,
+      inquiries: inquiries.get(channel) ?? 0,
+    }))
+    .sort((a, b) => b.inquiries - a.inquiries || b.visits - a.visits);
+}
+
+export type RevenueRow = {
+  pension: Pension;
+  bookings: number;
+  grossSales: number;
+  commissionRate: number;
+  commissionAmount: number;
+};
+
+export async function getRevenueSummary(month: string): Promise<RevenueRow[]> {
+  const pensions = await getAllPensions();
+  const rows: RevenueRow[] = pensions.map((pension) => ({
+    pension,
+    bookings: 0,
+    grossSales: 0,
+    commissionRate: Number(pension.commission_rate ?? 0),
+    commissionAmount: 0,
+  }));
+
+  const start = `${month}-01`;
+  const [year, monthNumber] = month.split("-").map((part) => Number(part));
+  const nextMonth = new Date(Date.UTC(year, monthNumber, 1)).toISOString().slice(0, 10);
+
+  try {
+    const { data, error } = await db()
+      .from("inquiries")
+      .select("pension_id, quoted_amount, status, check_in, created_at")
+      .in("status", ["confirmed", "completed"])
+      .gte("created_at", `${start}T00:00:00+09:00`)
+      .lt("created_at", `${nextMonth}T00:00:00+09:00`);
+
+    if (error) throw error;
+
+    for (const raw of data ?? []) {
+      const row = raw as { pension_id: string | null; quoted_amount: number | null };
+      const target = rows.find((item) => item.pension.id === row.pension_id);
+      if (!target) continue;
+      target.bookings += 1;
+      target.grossSales += Number(row.quoted_amount ?? 0);
+    }
+
+    for (const row of rows) {
+      row.commissionAmount = Math.round((row.grossSales * row.commissionRate) / 100);
+    }
+  } catch (error) {
+    console.error("[data] getRevenueSummary 실패", error);
+  }
+
+  return rows;
+}
