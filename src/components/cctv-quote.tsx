@@ -105,7 +105,7 @@ export default function CctvQuote({ onChange }: { onChange?: (totals: CctvTotals
             <span className="rounded-full bg-cream-100 px-3 py-1 text-[11px] font-semibold text-forest-600">VAT 별도 기준</span>
           </div>
 
-          <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <div className="mt-4 grid grid-cols-2 gap-2">
             {PRESETS.map((p) => (
               <button
                 key={p.key}
