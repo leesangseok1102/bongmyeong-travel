@@ -43,6 +43,17 @@ export default async function AdminDashboardPage() {
         </p>
       </header>
 
+      <Link
+        href="/admin/guide"
+        className="block rounded-2xl border border-emerald-200 bg-emerald-50 px-5 py-4 transition hover:bg-emerald-100/70"
+      >
+        <p className="text-[12px] font-semibold text-emerald-800">새 기능 · 2026-12-17 업데이트</p>
+        <p className="mt-1 text-[13px] leading-relaxed text-emerald-900">
+          에어비앤비 iCal 양방향 · 네이버 예약 알림 등록이 들어갔습니다. 쓰는 법과 이번에 바뀐 화면을 한 장으로
+          정리했습니다. <span className="font-semibold underline underline-offset-2">사용 안내 보기 →</span>
+        </p>
+      </Link>
+
       {!hasDatabaseConfig() && (
         <div className="rounded-2xl border border-amber-200 bg-amber-50 px-5 py-4 text-[13px] text-amber-800">
           Supabase 환경변수가 없어 데이터를 읽지 못했습니다. 배포 환경의 환경변수를 확인해 주세요.

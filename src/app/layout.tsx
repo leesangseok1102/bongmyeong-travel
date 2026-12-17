@@ -1,22 +1,35 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import ChannelTracker from "@/components/channel-tracker";
+import { siteUrl } from "@/lib/ota";
+
+const SITE_NAME = "봉명리 여행";
+const TITLE = "봉명리 여행 · 강원 횡성 산촌 마을 숙박·체험";
+const DESCRIPTION =
+  "해발 350m 산촌 마을, 강원 횡성 청일면 봉명리. 마을 숙소·독채·캠핑·글램핑을 한곳에서 비교하고 숙박 문의를 남겨 주세요.";
 
 export const metadata: Metadata = {
+  // metadataBase가 있어야 og:url·og:image가 절대 주소로 나간다(카톡 미리보기 필수).
+  metadataBase: new URL(siteUrl()),
   title: {
-    default: "봉명리 여행 | 강원 횡성 청일면 숙박·체험·마을 안내",
-    template: "%s | 봉명리 여행",
+    default: TITLE,
+    template: `%s | ${SITE_NAME}`,
   },
-  description:
-    "해발 350m 산촌 마을, 강원 횡성 청일면 봉명리. 고라데이마을 숙박을 시작으로 봉명리 안의 좋은 펜션을 한곳에서 안내합니다. 숙박·단체·체험 문의를 남겨 주세요.",
+  description: DESCRIPTION,
   keywords: ["봉명리", "고라데이마을", "횡성 숙박", "청일면 펜션", "강원 마을여행", "농촌체험", "봉명리 여행"],
+  alternates: { canonical: "/" },
   openGraph: {
-    title: "봉명리 여행 | 강원 횡성 청일면 숙박·체험·마을 안내",
-    description:
-      "해발 350m 산촌 마을, 봉명리. 고라데이마을 숙박과 봉명리 펜션을 한곳에서 안내합니다.",
     type: "website",
     locale: "ko_KR",
-    siteName: "봉명리 여행",
+    siteName: SITE_NAME,
+    url: "/",
+    title: TITLE,
+    description: DESCRIPTION,
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: SITE_NAME,
+    description: DESCRIPTION,
   },
   robots: { index: true, follow: true },
 };

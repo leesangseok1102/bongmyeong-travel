@@ -1,8 +1,11 @@
+"use client";
+
 import Link from "next/link";
 import type { Pension } from "@/lib/types";
 import { formatKrw } from "@/lib/format";
 import { activeUnits, priceFrom, stageLabel, stayTypeLabel } from "@/lib/stay";
 import { addNaverUtm } from "@/lib/ota";
+import { emitInquiryTarget } from "@/lib/stay-search";
 
 const STAGE_STYLES: Record<string, string> = {
   open: "bg-cream-50/15 text-cream-100",
@@ -10,7 +13,7 @@ const STAGE_STYLES: Record<string, string> = {
   demo: "bg-clay-500/95 text-white",
 };
 
-export default function PensionCard({ pension }: { pension: Pension }) {
+export default function PensionCard({ pension, rangeClosed = false }: { pension: Pension; rangeClosed?: boolean }) {
   const units = activeUnits(pension);
   const price = priceFrom(pension);
   const typeLabel = stayTypeLabel(pension.stay_type);
@@ -57,6 +60,11 @@ export default function PensionCard({ pension }: { pension: Pension }) {
               {stageLabel(stage)}
             </span>
           )}
+          {rangeClosed && (
+            <span className="rounded-full bg-stone-800/90 px-2.5 py-1 text-[11px] font-semibold text-white">
+              선택 기간 마감
+            </span>
+          )}
         </div>
       </div>
 
@@ -85,6 +93,7 @@ export default function PensionCard({ pension }: { pension: Pension }) {
               <p className="mt-0.5 font-serif text-lg text-forest-800">
                 {price ? `${formatKrw(price)}~` : "상담 후 안내"}
               </p>
+              {rangeClosed && <p className="mt-0.5 text-[11px] font-medium text-clay-600">선택하신 날짜는 마감입니다</p>}
             </div>
             <Link
               href={`/pensions/${pension.slug}`}
@@ -93,12 +102,13 @@ export default function PensionCard({ pension }: { pension: Pension }) {
               옵션 보기
             </Link>
           </div>
-          <Link
-            href={`/?pension=${pension.slug}#inquiry`}
+          <button
+            type="button"
+            onClick={() => emitInquiryTarget({ pensionSlug: pension.slug })}
             className="mt-2 flex w-full items-center justify-center rounded-full bg-forest-700 px-4 py-2.5 text-[12px] font-semibold text-cream-50 transition hover:bg-forest-800"
           >
             예약 문의
-          </Link>
+          </button>
           {pension.naver_booking_url && (
             <a
               href={addNaverUtm(pension.naver_booking_url)}

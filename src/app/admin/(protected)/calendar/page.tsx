@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
+import CopyButton from "@/components/copy-button";
 import { getAllPensions } from "@/lib/data";
 import { getCalendarEntries, listUpcomingBlocks } from "@/lib/availability";
 import { formatKrw, formatDateTime, monthInSeoul, todayInSeoul } from "@/lib/format";
@@ -38,6 +39,15 @@ type SearchParams = {
 };
 
 const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
+
+// 네이버 예약 알림 파서가 읽는 형식의 예시. 손님이 보낸 본문을 그대로 붙여넣는 것이 원칙이고,
+// 이 예시는 ‘어떤 모양이면 읽히는지’ 확인할 때만 쓴다.
+const NAVER_ALERT_EXAMPLE = `[네이버 예약] 예약이 확정되었습니다.
+예약자: 홍길동
+체크인: 2026. 12. 25.
+체크아웃: 2026. 12. 27.
+인원: 2명
+결제금액: 250,000원`;
 
 function shiftMonth(month: string, delta: number): string {
   const [year, mon] = month.split("-").map((part) => Number(part));
@@ -270,9 +280,12 @@ export default async function AdminCalendarPage({ searchParams }: { searchParams
                     )}
                   </div>
                 </div>
-                <p className="mt-2 truncate rounded-lg bg-white px-3 py-1.5 font-mono text-[11px] text-forest-600 ring-1 ring-cream-200">
-                  내보내기: {icalFeedUrl(unit.id)}
-                </p>
+                <div className="mt-2 flex flex-wrap items-center gap-2">
+                  <p className="min-w-0 flex-1 truncate rounded-lg bg-white px-3 py-1.5 font-mono text-[11px] text-forest-600 ring-1 ring-cream-200">
+                    내보내기: {icalFeedUrl(unit.id)}
+                  </p>
+                  <CopyButton value={icalFeedUrl(unit.id)} label="내보내기 주소 복사" doneLabel="복사됨" size="sm" />
+                </div>
                 {(unit.airbnb_ical_url || unit.other_ical_url) && (
                   <p className="mt-1 truncate rounded-lg bg-white px-3 py-1.5 font-mono text-[11px] text-forest-400 ring-1 ring-cream-200">
                     가져오기: {unit.airbnb_ical_url ?? unit.other_ical_url}
@@ -294,6 +307,10 @@ export default async function AdminCalendarPage({ searchParams }: { searchParams
             네이버 예약 확정 문자·메일 본문을 그대로 붙여넣으면 예약자 · 체크인/체크아웃 · 인원 · 결제 금액을 읽어
             예약을 등록하고 해당 날짜를 마감 처리합니다.
           </p>
+          <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl bg-cream-100/70 px-3.5 py-2.5">
+            <p className="text-[12px] text-forest-600">어떤 모양이면 읽히는지 볼 때만 쓰는 예시 본문입니다.</p>
+            <CopyButton value={NAVER_ALERT_EXAMPLE} label="예시 본문 복사" size="sm" />
+          </div>
           <form action={registerFromNaverAlert} className="mt-4 space-y-3">
             <input type="hidden" name="redirectTo" value={redirectTo} />
             <div>

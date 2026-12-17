@@ -2,14 +2,16 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import SiteHeader from "@/components/site-header";
+import CopyButton from "@/components/copy-button";
 import { getPensionBySlug } from "@/lib/data";
 import { formatKrw, todayInSeoul } from "@/lib/format";
 import { activeUnits, priceFrom, stageLabel, stayTypeLabel, UNIT_TYPE_LABELS } from "@/lib/stay";
 import { getBlockedDateMap } from "@/lib/availability";
 import { addDays } from "@/lib/ical";
-import { addNaverUtm } from "@/lib/ota";
+import { addNaverUtm, siteUrl } from "@/lib/ota";
 
-export const dynamic = "force-dynamic";
+// 5분 캐시(ISR). 관리자 저장·동기화는 별도 화면에서 즉시 확인한다.
+export const revalidate = 300;
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -17,7 +19,17 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const pension = await getPensionBySlug(slug);
   if (!pension) return { title: "숙소를 찾을 수 없습니다" };
-  return { title: `${pension.name} | ${stayTypeLabel(pension.stay_type)}`, description: pension.summary ?? "봉명리 여행 숙소 안내" };
+  return {
+    title: `${pension.name} · ${stayTypeLabel(pension.stay_type)}`,
+    description: pension.summary ?? "봉명리 여행 숙소 안내",
+    alternates: { canonical: `/pensions/${slug}` },
+    openGraph: {
+      title: `${pension.name} · 봉명리 여행`,
+      description: pension.summary ?? "봉명리 여행 숙소 안내",
+      url: `/pensions/${slug}`,
+      type: "website",
+    },
+  };
 }
 
 export default async function PensionDetailPage({ params }: Props) {
@@ -30,6 +42,7 @@ export default async function PensionDetailPage({ params }: Props) {
   const paragraphs = (pension.description ?? pension.summary ?? "").split(/\n{2,}/).filter(Boolean);
   const from = priceFrom(pension);
   const isDemo = pension.stage !== "open";
+  const shareUrl = `${siteUrl()}/pensions/${slug}?utm_source=kakao&utm_medium=share&utm_campaign=${slug}`;
 
   // 옵션별 마감 날짜(자체 예약 + 에어비앤비 iCal + 네이버 예약 + 차단) — 향후 90일
   const today = todayInSeoul();
@@ -77,6 +90,15 @@ export default async function PensionDetailPage({ params }: Props) {
             <p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-cream-100/80">
               {pension.summary ?? "봉명리 안의 조용한 숙소입니다."}
             </p>
+            <div className="mt-5 flex flex-wrap items-center gap-2">
+              <CopyButton
+                value={shareUrl}
+                label="이 숙소 카톡으로 공유"
+                doneLabel="공유 링크 복사됨"
+                className="!border-cream-100/30 !bg-white/10 !text-cream-50 hover:!bg-white/20"
+              />
+              <span className="text-[11px] text-cream-100/60">붙여넣으면 그 숙소 소개가 바로 뜹니다.</span>
+            </div>
           </div>
         </section>
 
@@ -146,6 +168,15 @@ export default async function PensionDetailPage({ params }: Props) {
                           <p className="font-serif text-lg text-forest-800">
                             {unit.base_price ? `${formatKrw(unit.base_price)}~` : "상담 후 안내"}
                           </p>
+                          <span
+                            className={`mt-1 inline-block rounded-full border px-2 py-0.5 text-[11px] font-semibold ${
+                              unit.base_price
+                                ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                                : "border-amber-200 bg-amber-50 text-amber-900"
+                            }`}
+                          >
+                            {unit.base_price ? "지금 가능" : "상담 후 확정"}
+                          </span>
                           {unit.weekend_price && (
                             <p className="text-[11px] text-forest-400">주말 {formatKrw(unit.weekend_price)}</p>
                           )}

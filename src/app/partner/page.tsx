@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import LandscapeBackdrop from "@/components/landscape-backdrop";
 import PartnerInquiryForm from "@/components/partner-inquiry-form";
+import CopyButton from "@/components/copy-button";
 
 export const metadata: Metadata = {
   title: "파트너 안내 | 펜션·주택 운영 위탁",
@@ -180,6 +181,53 @@ const STEPS = [
   { step: "04", title: "운영 · 월 정산", body: "매달 문의·매출·수수료를 리포트로 보내 드립니다." },
 ];
 
+// 정산 예시 — 12-16에 확정한 수수료율 범위 안에서만 계산한다(요금은 예시값).
+const SETTLEMENT_EXAMPLES = [
+  {
+    title: "풀 위탁 (예약·응대·청소·현장관리)",
+    rate: "매출의 30% 기준",
+    rows: [
+      { label: "1박 15만 원 × 8박", value: "1,200,000원" },
+      { label: "수수료 30%", value: "-360,000원" },
+      { label: "집주인 지급액", value: "840,000원" },
+    ],
+  },
+  {
+    title: "부분 위탁 (예약·CS·채널관리만)",
+    rate: "매출의 15% 기준",
+    rows: [
+      { label: "1박 15만 원 × 8박", value: "1,200,000원" },
+      { label: "수수료 15%", value: "-180,000원" },
+      { label: "집주인 지급액", value: "1,020,000원" },
+    ],
+  },
+];
+
+const FAQ = [
+  {
+    q: "수수료에 청소비가 포함되나요?",
+    a: "풀 위탁 수수료(매출 25~30%)에 퇴실 청소와 입퇴실 정비가 포함됩니다. 부분 위탁(12~15%)은 예약·응대·채널관리만 포함하고, 청소는 건별 단가(객실 3.2만~5만 원)로 따로 계산합니다.",
+  },
+  {
+    q: "상담만 받아도 비용이 있나요?",
+    a: "없습니다. 상담과 현장 확인까지 무료이고, 상담 후 진행하지 않으셔도 됩니다. 계약서에 서명하기 전에는 어떤 비용도 발생하지 않습니다.",
+  },
+  {
+    q: "예약은 어디로 들어오나요?",
+    a: "자체 사이트 문의, 에어비앤비, 네이버 예약을 한 달력에서 관리합니다. 예약이 들어오면 채널과 상관없이 마감 처리하고, 매달 채널별 매출·수수료를 정리해 보내 드립니다.",
+  },
+  {
+    q: "집이 멀리 있는데 괜찮을까요?",
+    a: "마을에 사는 사람이 직접 가서 확인합니다. 동파·누수·문단속 같은 긴급 상황은 사진으로 보고드리고, 수리는 사전 견적 후 진행합니다.",
+  },
+];
+
+const OWNER_MESSAGE = `안녕하세요, 봉명리 여행입니다.
+보내주신 집(펜션) 위탁 상담 가능 여부 확인했습니다.
+가능하시면 이번 주 중 15분 통화로 맡길 범위만 정하고, 방문 확인 후 견적 드리겠습니다.
+상담은 무료이고, 진행하지 않으셔도 됩니다.`;
+
+
 export default function PartnerPage() {
   return (
     <div className="bg-cream-50">
@@ -224,6 +272,11 @@ export default function PartnerPage() {
               봉명리에서 직접 살고 일하는 사람이 예약·청소·수리·점검을 맡습니다.
               멀리 계셔도 집 걱정 없이 지내실 수 있도록, 필요한 만큼만 골라 맡기세요.
             </p>
+            <ul className="mt-5 flex flex-wrap gap-x-4 gap-y-1.5 text-[13px] text-cream-100/85">
+              <li>· 상담은 무료, 계약 전 비용 없음</li>
+              <li>· 맡긴 범위만큼만 수수료</li>
+              <li>· 매달 정산 리포트</li>
+            </ul>
             <div className="mt-8 flex flex-wrap gap-3">
               <Link href="#apply" className="btn-clay">
                 파트너 상담 신청
@@ -283,7 +336,7 @@ export default function PartnerPage() {
               따라 조정합니다.
             </p>
 
-            <div className="mt-8 overflow-x-auto rounded-3xl border border-cream-200 bg-white shadow-card">
+            <div className="mt-8 hidden overflow-x-auto rounded-3xl border border-cream-200 bg-white shadow-card md:block">
               <table className="w-full min-w-[760px] text-left text-[13px]">
                 <thead className="bg-forest-800 text-[12px] text-cream-100">
                   <tr>
@@ -305,6 +358,26 @@ export default function PartnerPage() {
                   ))}
                 </tbody>
               </table>
+            </div>
+
+            {/* 모바일: 같은 내용을 카드 한 장씩 (3번째 열이 잘리지 않게) */}
+            <div className="mt-8 space-y-3 md:hidden">
+              {SERVICES.map((service) => (
+                <article key={service.name} className="rounded-3xl border border-cream-200 bg-white p-5 shadow-card">
+                  <h3 className="text-[15px] font-semibold text-forest-800">{service.name}</h3>
+                  <p className="mt-1 text-[12px] leading-relaxed text-forest-500">{service.desc}</p>
+                  <dl className="mt-3 space-y-1.5 text-[13px]">
+                    <div className="flex justify-between gap-3 rounded-xl bg-cream-50 px-3 py-2">
+                      <dt className="shrink-0 text-forest-500">펜션</dt>
+                      <dd className="text-right font-medium text-forest-800">{service.pension}</dd>
+                    </div>
+                    <div className="flex justify-between gap-3 rounded-xl bg-cream-50 px-3 py-2">
+                      <dt className="shrink-0 text-forest-500">집·세컨</dt>
+                      <dd className="text-right font-medium text-forest-800">{service.house}</dd>
+                    </div>
+                  </dl>
+                </article>
+              ))}
             </div>
             <p className="mt-3 text-[12px] text-forest-400">
               * 부가세·재료비 등은 별도이며, 계약서에 정산 기준을 명시합니다. 매출 연동 수수료는 풀 위탁
@@ -337,6 +410,41 @@ export default function PartnerPage() {
               * 매출은 실제 결제된 숙박 요금 기준입니다. 정산 주기와 기준(부가세 포함 여부)은 계약서에
               같이 적습니다.
             </p>
+
+            <div className="mt-8 rounded-3xl border border-cream-200 bg-white p-6 shadow-card sm:p-7">
+              <h3 className="font-serif text-xl font-bold text-forest-800">정산은 이렇게 계산합니다</h3>
+              <p className="mt-1.5 text-[13px] leading-relaxed text-forest-500">
+                1박 15만 원 숙소를 8박 운영했을 때를 예로 들었습니다(요금은 예시). 매달 같은 방식으로 정산 내역을
+                보내 드립니다.
+              </p>
+              <div className="mt-5 grid gap-4 sm:grid-cols-2">
+                {SETTLEMENT_EXAMPLES.map((example) => (
+                  <div key={example.title} className="rounded-2xl border border-cream-200 bg-cream-50/60 p-5">
+                    <p className="text-[13px] font-semibold text-forest-800">{example.title}</p>
+                    <p className="mt-0.5 text-[11px] text-clay-600">{example.rate}</p>
+                    <dl className="mt-3 space-y-1.5 text-[13px]">
+                      {example.rows.map((row, index) => (
+                        <div
+                          key={row.label}
+                          className={`flex justify-between gap-3 ${
+                            index === example.rows.length - 1
+                              ? "mt-2 border-t border-cream-300 pt-2 font-semibold text-forest-900"
+                              : "text-forest-600"
+                          }`}
+                        >
+                          <dt>{row.label}</dt>
+                          <dd>{row.value}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  </div>
+                ))}
+              </div>
+              <p className="mt-4 text-[12px] leading-relaxed text-forest-400">
+                * 수수료율은 숙소 규모·비품 포함 여부에 따라 25~30%(풀) · 12~15%(부분) 안에서 계약할 때 정합니다.
+                청소·정비를 따로 맡기면 건별 단가가 별도로 붙습니다.
+              </p>
+            </div>
           </div>
         </section>
 
@@ -350,7 +458,7 @@ export default function PartnerPage() {
               할인해 드립니다.
             </p>
 
-            <div className="mt-8 overflow-x-auto rounded-3xl border border-cream-200 bg-white shadow-card">
+            <div className="mt-8 hidden overflow-x-auto rounded-3xl border border-cream-200 bg-white shadow-card md:block">
               <table className="w-full min-w-[640px] text-left text-[13px]">
                 <thead className="bg-forest-800 text-[12px] text-cream-100">
                   <tr>
@@ -372,6 +480,25 @@ export default function PartnerPage() {
                   ))}
                 </tbody>
               </table>
+            </div>
+
+            <div className="mt-8 space-y-3 md:hidden">
+              {CLEANING.map((row) => (
+                <article key={row.type} className="rounded-3xl border border-cream-200 bg-white p-5 shadow-card">
+                  <h3 className="text-[15px] font-semibold text-forest-800">{row.type}</h3>
+                  <p className="mt-1 text-[12px] leading-relaxed text-forest-500">{row.detail}</p>
+                  <dl className="mt-3 space-y-1.5 text-[13px]">
+                    <div className="flex justify-between gap-3 rounded-xl bg-cream-50 px-3 py-2">
+                      <dt className="shrink-0 text-forest-500">단가</dt>
+                      <dd className="text-right font-medium text-forest-800">{row.price}</dd>
+                    </div>
+                    <div className="flex justify-between gap-3 rounded-xl bg-cream-50 px-3 py-2">
+                      <dt className="shrink-0 text-forest-500">비고</dt>
+                      <dd className="text-right font-medium text-forest-800">{row.extra}</dd>
+                    </div>
+                  </dl>
+                </article>
+              ))}
             </div>
             <p className="mt-3 text-[12px] text-forest-400">
               * 세탁·어메니티비는 단가에 포함된 기준이며, 현장 확인 후 확정합니다.
@@ -458,6 +585,25 @@ export default function PartnerPage() {
           </div>
         </section>
 
+        {/* 자주 묻는 질문 */}
+        <section id="faq" className="scroll-mt-20 py-20">
+          <div className="wrap">
+            <p className="eyebrow">FAQ</p>
+            <h2 className="section-title mt-2">맡기기 전에 많이 묻는 것</h2>
+            <div className="mt-7 space-y-3">
+              {FAQ.map((item) => (
+                <details key={item.q} className="group rounded-2xl border border-cream-200 bg-white p-5">
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-[14px] font-semibold text-forest-800">
+                    {item.q}
+                    <span className="shrink-0 text-forest-400 transition group-open:rotate-45">＋</span>
+                  </summary>
+                  <p className="mt-3 text-[13px] leading-relaxed text-forest-600">{item.a}</p>
+                </details>
+              ))}
+            </div>
+          </div>
+        </section>
+
         {/* 상담 */}
         <section id="apply" className="scroll-mt-20 bg-cream-100/60 py-20">
           <div className="wrap grid gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:items-start">
@@ -466,8 +612,18 @@ export default function PartnerPage() {
               <h2 className="section-title mt-2">파트너 상담 신청</h2>
               <p className="mt-4 text-[15px] leading-relaxed text-forest-600">
                 지금 운영 중인 숙소·주택 상황을 간단히 남겨 주세요. 가능한 서비스와 비용을 정리해
-                연락드립니다. 상담은 무료입니다.
+                연락드립니다. 상담과 현장 확인까지 무료이고, 상담 후 진행하지 않으셔도 됩니다.
               </p>
+              <div className="mt-5 rounded-2xl border border-cream-200 bg-white p-5">
+                <p className="text-[13px] font-semibold text-forest-800">문자로 먼저 안내하실 때</p>
+                <p className="mt-1 text-[12px] leading-relaxed text-forest-500">
+                  집주인에게 보낼 안내 문구입니다. 이름·지역만 바꿔 보내세요.
+                </p>
+                <pre className="mt-3 whitespace-pre-wrap rounded-xl bg-cream-50 px-3.5 py-3 text-[12px] leading-relaxed text-forest-700">
+                  {OWNER_MESSAGE}
+                </pre>
+                <CopyButton value={OWNER_MESSAGE} label="안내 문구 복사" className="mt-3" />
+              </div>
               <div className="mt-6 rounded-2xl border border-cream-200 bg-white p-5 text-[13px] leading-relaxed text-forest-600">
                 <p className="font-semibold text-forest-800">이미 계약한 파트너는</p>
                 <p className="mt-1">파트너 로그인에서 이번 달 문의·매출·정산 내역을 확인하실 수 있습니다.</p>

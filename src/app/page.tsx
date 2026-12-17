@@ -3,13 +3,17 @@ import SiteHeader from "@/components/site-header";
 import LandscapeBackdrop from "@/components/landscape-backdrop";
 import PensionGrid from "@/components/pension-grid";
 import InquiryForm from "@/components/inquiry-form";
+import QuickSearch from "@/components/quick-search";
+import StatusBoard from "@/components/status-board";
+import CopyButton from "@/components/copy-button";
 import { getPublishedPensions } from "@/lib/data";
 import { activeUnits } from "@/lib/stay";
 import { getBlockedDateMap } from "@/lib/availability";
 import { addDays } from "@/lib/ical";
 import { todayInSeoul } from "@/lib/format";
 
-export const dynamic = "force-dynamic";
+// 5분 캐시(ISR). 관리자 화면·문의 API는 종전대로 매 요청 최신값을 쓴다.
+export const revalidate = 300;
 
 const STATS = [
   { value: "숙소 4곳", label: "체험숙박 · 펜션 · 캠핑" },
@@ -49,12 +53,8 @@ const VILLAGE_FACTS = [
   { year: "2026", text: "농촌에서 살아보기 1·2기 17가구 운영" },
 ];
 
-export default async function HomePage({
-  searchParams,
-}: {
-  searchParams: Promise<{ pension?: string; unit?: string }>;
-}) {
-  const [params, pensions] = await Promise.all([searchParams, getPublishedPensions()]);
+export default async function HomePage() {
+  const pensions = await getPublishedPensions();
   const flagship = pensions.find((pension) => pension.is_flagship) ?? pensions[0];
   const options = pensions.map((pension) => ({
     id: pension.id,
@@ -72,8 +72,9 @@ export default async function HomePage({
   const totalUnits = options.reduce((sum, pension) => sum + pension.units.length, 0);
 
   // 소비자 예약 달력에 표시할 마감 날짜(자체 확정 예약 + 에어비앤비 iCal + 네이버 예약 + 차단)
+  // 60일만 읽는다. 150일치는 Supabase 응답이 느려져 첫 화면이 늦어진다.
   const today = todayInSeoul();
-  const availabilityHorizon = addDays(today, 150);
+  const availabilityHorizon = addDays(today, 60);
   const blockedByUnit = await getBlockedDateMap(
     pensions.flatMap((pension) => activeUnits(pension).map((unit) => ({ id: unit.id, pension_id: pension.id }))),
     today,
@@ -117,6 +118,8 @@ export default async function HomePage({
                   예약 문의
                 </Link>
               </div>
+
+              <QuickSearch />
             </div>
 
             <dl className="mt-14 grid grid-cols-2 gap-x-4 gap-y-6 border-t border-cream-100/15 pt-8 sm:mt-20 sm:grid-cols-4">
@@ -164,14 +167,12 @@ export default async function HomePage({
               </p>
             </div>
 
-            <div className="mt-7 rounded-2xl border border-amber-200/70 bg-amber-50/70 px-5 py-3.5 text-[12px] leading-relaxed text-amber-900">
-              지금은 <strong className="font-semibold">시범 데모</strong> 기간입니다. ‘시범 데모’ 표시가 있는
-              숙소는 실제 운영 정보가 아니라, 운영 방식을 보여 드리기 위한 예시입니다. 실제 예약은 문의로
-              확정합니다.
+            <div className="mt-7">
+              <PensionGrid pensions={pensions} blockedDates={blockedByUnit} />
             </div>
 
-            <div className="mt-7">
-              <PensionGrid pensions={pensions} />
+            <div className="mt-8">
+              <StatusBoard />
             </div>
           </div>
         </section>
@@ -283,8 +284,7 @@ export default async function HomePage({
 
             <InquiryForm
               pensions={options}
-              defaultPensionSlug={params.pension ?? flagship?.slug}
-              defaultUnitId={params.unit}
+              defaultPensionSlug={flagship?.slug}
               blockedDates={blockedByUnit}
             />
           </div>
@@ -303,6 +303,7 @@ export default async function HomePage({
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-4 text-[12px] text-forest-500">
+            <CopyButton value="https://bongmyeong-travel.vercel.app/" label="봉명리 여행 링크 복사" size="sm" />
             <Link href="/#stay" className="hover:text-forest-800">
               숙박
             </Link>

@@ -10,6 +10,7 @@ const ITEMS = [
   { href: "/admin/pensions", label: "숙소·요금" },
   { href: "/admin/partners", label: "파트너 상담" },
   { href: "/admin/revenue", label: "수익·수수료" },
+  { href: "/admin/guide", label: "사용 안내" },
 ];
 
 export default function AdminNav() {

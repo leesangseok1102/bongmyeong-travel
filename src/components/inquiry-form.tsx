@@ -1,8 +1,9 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { CHANNEL_COOKIE } from "@/components/channel-tracker";
 import { formatKrw } from "@/lib/format";
+import { isRangeBlocked, onInquiryTarget, onStaySearch } from "@/lib/stay-search";
 
 type UnitOption = {
   id: string;
@@ -90,16 +91,54 @@ export default function InquiryForm({ pensions, defaultPensionSlug, defaultUnitI
     return matched?.id ?? "";
   }, [pensions, defaultPensionSlug]);
 
+  // 숙소를 고르면 첫 옵션을 자동으로 잡아 달력이 바로 보이게 한다.
+  const initialUnitId = useMemo(() => {
+    if (defaultUnitId) return defaultUnitId;
+    const matched = pensions.find((pension) => pension.id === initialPensionId);
+    return matched?.units?.[0]?.id ?? "";
+  }, [defaultUnitId, initialPensionId, pensions]);
+
   const today = useMemo(() => seoulDateString(new Date()), []);
 
   const [pensionId, setPensionId] = useState(initialPensionId);
-  const [unitId, setUnitId] = useState(defaultUnitId ?? "");
+  const [unitId, setUnitId] = useState(initialUnitId);
   const [checkIn, setCheckIn] = useState("");
   const [checkOut, setCheckOut] = useState("");
+  const [guests, setGuests] = useState(2);
   const [calendarMonth, setCalendarMonth] = useState(() => today.slice(0, 7));
   const [rangeMessage, setRangeMessage] = useState("");
   const [state, setState] = useState<State>({ kind: "idle" });
   const [submitting, setSubmitting] = useState(false);
+
+  // 첫 화면의 ‘체크인·체크아웃·인원’ 검색 값을 그대로 받아 채운다.
+  useEffect(
+    () =>
+      onStaySearch(({ checkIn: from, checkOut: to, guests: people }) => {
+        setCheckIn(from);
+        setCheckOut(to);
+        setGuests(people);
+        setRangeMessage("");
+        setCalendarMonth(from.slice(0, 7));
+      }),
+    [],
+  );
+
+  // /?pension=...&unit=... 로 들어오거나 숙소 카드의 ‘예약 문의’를 누르면 그 숙소·옵션을 골라 둔다.
+  useEffect(() => {
+    function select(slug: string | null, unit: string | null) {
+      const matched =
+        pensions.find((pension) => pension.slug === slug) ??
+        pensions.find((pension) => pension.units.some((item) => item.id === unit));
+      if (!matched) return;
+      setPensionId(matched.id);
+      setUnitId(unit && matched.units.some((item) => item.id === unit) ? unit : matched.units[0]?.id ?? "");
+    }
+
+    const params = new URLSearchParams(window.location.search);
+    select(params.get("pension"), params.get("unit"));
+
+    return onInquiryTarget(({ pensionSlug, unitId }) => select(pensionSlug, unitId ?? null));
+  }, [pensions]);
 
   const selectedPension = pensions.find((pension) => pension.id === pensionId) ?? null;
   const units = selectedPension?.units ?? [];
@@ -112,16 +151,13 @@ export default function InquiryForm({ pensions, defaultPensionSlug, defaultUnitI
 
   function onPensionChange(value: string) {
     setPensionId(value);
-    setUnitId("");
-    setCheckIn("");
-    setCheckOut("");
+    const next = pensions.find((pension) => pension.id === value);
+    setUnitId(next?.units?.[0]?.id ?? "");
     setRangeMessage("");
   }
 
   function onUnitChange(value: string) {
     setUnitId(value);
-    setCheckIn("");
-    setCheckOut("");
     setRangeMessage("");
     if (value) setCalendarMonth(today.slice(0, 7));
   }
@@ -156,6 +192,14 @@ export default function InquiryForm({ pensions, defaultPensionSlug, defaultUnitI
   }
 
   const nights = checkIn && checkOut ? Math.round((Date.parse(checkOut) - Date.parse(checkIn)) / 86400000) : 0;
+
+  // 날짜를 직접 입력해도 마감일을 건너뛰지 못하게 미리 알려 준다(서버에서도 다시 검증).
+  const rangeBlocked = Boolean(checkIn && checkOut && isRangeBlocked(blockedSet, checkIn, checkOut));
+  const capacityMax = useMemo(() => {
+    const numbers = (selectedUnit?.capacity ?? "").match(/\d+/g);
+    return numbers && numbers.length > 0 ? Math.max(...numbers.map(Number)) : null;
+  }, [selectedUnit]);
+  const overCapacity = Boolean(capacityMax && guests > capacityMax);
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -457,9 +501,10 @@ export default function InquiryForm({ pensions, defaultPensionSlug, defaultUnitI
             min={today}
             value={checkIn}
             onChange={(event) => {
-              setCheckIn(event.target.value);
+              const value = event.target.value;
+              setCheckIn(value);
               setCheckOut("");
-              setRangeMessage("");
+              setRangeMessage(blockedSet.has(value) ? "선택한 날짜는 예약 마감된 날입니다." : "");
             }}
             className="field"
           />
@@ -476,8 +521,15 @@ export default function InquiryForm({ pensions, defaultPensionSlug, defaultUnitI
             min={checkIn || today}
             value={checkOut}
             onChange={(event) => {
-              setCheckOut(event.target.value);
-              setRangeMessage("");
+              const value = event.target.value;
+              setCheckOut(value);
+              setRangeMessage(
+                value && value <= checkIn
+                  ? "체크아웃은 체크인 다음 날 이후로 골라 주세요."
+                  : value && blockedSet.has(value)
+                    ? "체크아웃 날짜에 마감된 날이 포함되어 있습니다."
+                    : "",
+              );
             }}
             className="field"
           />
@@ -487,7 +539,21 @@ export default function InquiryForm({ pensions, defaultPensionSlug, defaultUnitI
           <label className="label" htmlFor="guests">
             인원
           </label>
-          <input id="guests" name="guests" type="number" min={1} max={80} defaultValue={2} className="field" />
+          <input
+            id="guests"
+            name="guests"
+            type="number"
+            min={1}
+            max={80}
+            value={guests}
+            onChange={(event) => setGuests(Math.max(1, Math.min(80, Number(event.target.value) || 1)))}
+            className="field"
+          />
+          {overCapacity && (
+            <p className="mt-1.5 text-[11px] leading-relaxed text-clay-600">
+              이 옵션은 {selectedUnit?.capacity} 기준입니다. 인원이 넘으면 담당자가 추가 요금·다른 옵션을 안내드립니다.
+            </p>
+          )}
         </div>
 
         <div className="flex items-end">
@@ -530,11 +596,22 @@ export default function InquiryForm({ pensions, defaultPensionSlug, defaultUnitI
         </p>
       )}
 
-      <button type="submit" disabled={submitting} className="btn-primary mt-6 w-full !py-3.5 disabled:opacity-60">
+      {rangeBlocked && (
+        <p role="alert" className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-[13px] text-amber-900">
+          선택하신 기간에 예약 마감된 날짜가 있습니다. 달력에서 다른 날짜를 골라 주세요.
+        </p>
+      )}
+
+      <button
+        type="submit"
+        disabled={submitting || rangeBlocked}
+        className="btn-primary mt-6 w-full !py-3.5 disabled:opacity-60"
+      >
         {submitting ? "접수 중..." : "숙박 문의 보내기"}
       </button>
-      <p className="mt-3 text-center text-[12px] text-forest-400">
-        이 폼은 시범 운영 중이며, 접수 후 담당자가 직접 확인합니다.
+      <p className="mt-3 text-center text-[12px] leading-relaxed text-forest-400">
+        접수 후 담당자가 확인해 전화·문자로 회신드립니다. 온라인 결제는 아직 없고, 일정·요금을 안내드린 뒤 입금으로
+        확정합니다.
       </p>
     </form>
   );

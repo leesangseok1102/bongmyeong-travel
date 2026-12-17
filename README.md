@@ -19,6 +19,7 @@
 | `/admin/pensions` | 숙소 등록·수정 + 객실·사이트 옵션별 가격·OTA 연동(iCal·네이버 URL) 관리 |
 | `/admin/partners` | 파트너 상담 접수 관리 |
 | `/admin/revenue` | 숙소별 매출·위탁 수수료 요약, 수수료율 관리 |
+| `/admin/guide` | **업데이트 공지·사용 안내**: 최신 업데이트, 관리자·파트너 사용법(에어비앤비/네이버 연동 순서), 운영 주의사항, 인쇄용 1장 |
 
 ## 숙소 구조
 
@@ -98,8 +99,19 @@ npm run dev                  # http://localhost:3000
 npm run build                # 배포 전 빌드 검증
 ```
 
-## 보안 메모
+## 캐시·공유 설정
 
+- 홈(`/`)과 숙소 상세는 `revalidate = 300`(5분 캐시)로 동작합니다. 관리자 화면·문의 API는 `force-dynamic`이라 항상 최신입니다.
+- 공유 미리보기 이미지는 `src/app/opengraph-image.png`(1200×630), 파비콘은 `src/app/icon.png`. 다시 만들려면 `python3 scripts/make-brand-assets.py`.
+- `robots.ts`(관리자·파트너 경로 색인 제외), `sitemap.ts`, 한국어 `not-found.tsx`·`error.tsx`, 기본 보안 헤더 + CSP(`next.config.ts`).
+- 사이트 기준 주소는 `NEXT_PUBLIC_SITE_URL` → 없으면 Vercel 프로덕션 도메인 → 마지막으로 `https://bongmyeong-travel.vercel.app`.
+
+## 문서
+
+- 운영자가 보는 사용법·업데이트 내역·주의사항은 **`/admin/guide`** 한 곳에 모았습니다(관리자 로그인 필요). 코드 위치는 `src/content/admin-guide.ts`.
+- 기능별 가능/준비 중 상태는 `src/content/service-status.ts`에서 고칩니다(바꾼 뒤 `STATUS_UPDATED_AT` 갱신).
+
+## 보안 메모
 - DB 접근은 모두 서버 컴포넌트·서버 액션·라우트 핸들러에서 service_role 키로만 수행합니다.
   브라우저에는 Supabase 키가 전혀 내려가지 않습니다.
 - 관리자 세션은 HMAC 서명된 httpOnly 쿠키(8시간)이며, 비밀번호는 scrypt 해시로만 보관합니다.
