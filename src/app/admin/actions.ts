@@ -171,6 +171,36 @@ export async function updateInquiryDetails(formData: FormData) {
   redirect("/admin/inquiries?updated=1");
 }
 
+/**
+ * 손님이 ‘문의 확인’ 화면에서 읽을 답변 멘트를 저장한다.
+ * 비우고 저장하면 답변을 지운 것으로 보고 replied_at도 지운다.
+ */
+export async function saveInquiryReply(formData: FormData) {
+  await assertAdmin();
+  const id = text(formData, "id", 40);
+  if (!id) redirect("/admin/inquiries?error=invalid");
+
+  const replyMessage = text(formData, "replyMessage", 2000);
+
+  const { error } = await db()
+    .from("inquiries")
+    .update({
+      reply_message: replyMessage || null,
+      replied_at: replyMessage ? new Date().toISOString() : null,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", id);
+
+  if (error) {
+    console.error("[admin] 문의 답변 저장 실패", error);
+    redirect("/admin/inquiries?error=reply");
+  }
+
+  revalidatePath("/admin");
+  revalidatePath("/admin/inquiries");
+  redirect("/admin/inquiries?updated=reply");
+}
+
 function parseAmenities(value: string): string[] {
   return value
     .split(/[,\n]/)

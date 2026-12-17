@@ -70,11 +70,14 @@ create table if not exists public.inquiries (
   landing_path text,
   status text not null default 'pending' check (status in ('pending', 'confirmed', 'completed', 'cancelled')),
   admin_memo text,
+  reply_message text,
+  replied_at timestamptz,
   quoted_amount integer,
   ip_hash text,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   constraint inquiries_guest_name_len check (char_length(guest_name) between 1 and 80),
+  constraint reply_len check (reply_message is null or length(reply_message) <= 2000),
   constraint inquiries_quoted_amount_positive check (quoted_amount is null or quoted_amount >= 0),
   constraint inquiries_period_order check (check_in is null or check_out is null or check_out > check_in)
 );

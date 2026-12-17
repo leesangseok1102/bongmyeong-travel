@@ -20,6 +20,7 @@
 | `/admin/partners` | 파트너 상담 접수 관리 |
 | `/admin/revenue` | 숙소별 매출·위탁 수수료 요약, 수수료율 관리 |
 | `/admin/guide` | **업데이트 공지·사용 안내**: 최신 업데이트, 관리자·파트너 사용법(에어비앤비/네이버 연동 순서), 운영 주의사항, 인쇄용 1장 |
+| `/inquiry` | **문의 확인**: 접수번호 8자리 + 연락처 뒷 4자리로 내 문의·담당자 답변 조회(다른 사람 문의는 열리지 않음), 🔊 답변 듣기 |
 
 ## 숙소 구조
 
@@ -74,8 +75,8 @@ node scripts/hash-password.mjs "사용할-비밀번호"
 ## 데이터베이스
 
 `supabase/schema.sql` 실행 후 `supabase/2026-12-16-expansion.sql`, `supabase/2026-12-16-commission-rates.sql`,
-`supabase/2026-12-17-ota-ical.sql` 순서로 실행합니다. 테이블·인덱스·트리거와
-RLS(공개 역할 전면 차단)가 함께 적용되고, 숙소·옵션 시드가 들어갑니다. 세 파일 모두 여러 번 실행해도 안전합니다.
+`supabase/2026-12-17-ota-ical.sql`, `supabase/2026-12-17-voice-reply.sql` 순서로 실행합니다. 테이블·인덱스·트리거와
+RLS(공개 역할 전면 차단)가 함께 적용되고, 숙소·옵션 시드가 들어갑니다. 네 파일(합쳐 다섯) 모두 여러 번 실행해도 안전합니다.
 
 ### 위탁 수수료율 기준
 
@@ -98,6 +99,20 @@ cp .env.example .env.local   # 값 채우기
 npm run dev                  # http://localhost:3000
 npm run build                # 배포 전 빌드 검증
 ```
+
+## 음성 문의 · 답변 듣기 (2026-12-17)
+
+- **말로 문의하기(🎤)**: 숙박 문의(`/` · `/pensions/[slug]`에서 이어짐)와 파트너 상담(`/partner`)의 요청사항 칸에
+  브라우저 표준 `SpeechRecognition`/`webkitSpeechRecognition`(`lang: ko-KR`) 버튼을 붙였습니다. 인식된 말은 기존 글 뒤에
+  이어 붙고, 녹음 중에는 ‘듣고 있어요… 다시 누르면 멈춥니다’, 미지원(카톡·네이버 등 인앱 브라우저)에서는 직접 입력 안내가 나옵니다.
+  구성 요소는 `src/components/dictation-textarea.tsx`, 음성 공통 래퍼는 `src/lib/speech.ts`.
+- **관리자 답변 멘트**: `/admin/inquiries` 문의마다 ‘답변 멘트’를 저장합니다(`inquiries.reply_message`, `replied_at`).
+  답변 칸에도 🎤 말로 입력과 🔊, 답변 듣기(`speechSynthesis` · `ko-KR` 음성 · 재생/정지 토글)가 붙습니다.
+  저장 동작은 서버 액션 `saveInquiryReply`(`src/app/admin/actions.ts`).
+- **손님 확인**: 접수 화면의 ‘내 문의 확인하기’ → `/inquiry`에서 접수번호(UUID 앞 8자, `src/lib/inquiry.ts`)와
+  연락처 뒷 4자리가 모두 맞을 때만 그 문의 한 건을 돌려줍니다(`POST /api/inquiry-lookup`). 이름은 가려서 보여 주고,
+  답변이 있으면 글과 🔊 버튼으로 읽어 줍니다. 조회는 IP당 10분 12회로 제한합니다.
+- **마이크 허용 헤더**: `next.config.ts`의 `Permissions-Policy`를 `microphone=(self)`로 바꿨습니다(그 전에는 `()`로 전면 차단).
 
 ## 캐시·공유 설정
 

@@ -101,6 +101,8 @@ export type Inquiry = {
   landing_path: string | null;
   status: InquiryStatus;
   admin_memo: string | null;
+  reply_message: string | null;
+  replied_at: string | null;
   quoted_amount: number | null;
   created_at: string;
   updated_at: string;

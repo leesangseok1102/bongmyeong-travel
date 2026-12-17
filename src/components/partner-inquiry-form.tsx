@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { CHANNEL_COOKIE } from "@/components/channel-tracker";
+import DictationTextarea from "@/components/dictation-textarea";
+import { receiptOf } from "@/lib/inquiry";
 
 const SERVICES = [
   { value: "full", label: "전체 위탁 운영 대행" },
@@ -76,7 +78,7 @@ export default function PartnerInquiryForm() {
         return;
       }
 
-      setState({ kind: "done", receipt: (result.id ?? "").replace(/-/g, "").slice(0, 8).toUpperCase() });
+      setState({ kind: "done", receipt: receiptOf(result.id ?? "") });
       form.reset();
     } catch {
       setState({ kind: "error", message: "네트워크 오류로 접수하지 못했습니다. 잠시 후 다시 시도해 주세요." });
@@ -187,13 +189,15 @@ export default function PartnerInquiryForm() {
         <label className="label" htmlFor="message">
           현재 상황 / 요청사항
         </label>
-        <textarea
+        <DictationTextarea
           id="message"
           name="message"
           rows={4}
           maxLength={1000}
           className="field resize-y"
           placeholder="예: 주말에만 내려오는 집인데 겨울 동파 확인이 필요합니다. 데크 보수도 같이 보고 싶습니다."
+          buttonLabel="말로 입력"
+          hint="마이크를 누르고 말하면 글로 바뀝니다."
         />
       </div>
 

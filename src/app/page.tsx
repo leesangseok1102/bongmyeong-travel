@@ -319,6 +319,9 @@ export default async function HomePage() {
             <Link href="/partner" className="hover:text-forest-800">
               집·펜션 맡기기
             </Link>
+            <Link href="/inquiry" className="hover:text-forest-800">
+              문의 확인
+            </Link>
             <Link href="/admin" className="text-forest-400 hover:text-forest-800">
               관리자
             </Link>

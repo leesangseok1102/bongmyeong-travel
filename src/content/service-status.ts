@@ -44,6 +44,12 @@ export const SERVICE_STATUS: ServiceStatusRow[] = [
     detail: "폼으로 접수하면 담당자가 확인해 전화·문자로 회신합니다.",
   },
   {
+    label: "말로 문의 · 답변 듣기",
+    state: "conditional",
+    detail:
+      "크롬·사파리에서는 마이크로 문의를 남기고, 답변을 소리로 들을 수 있습니다. 카톡 등 인앱 브라우저는 직접 입력입니다.",
+  },
+  {
     label: "예약 확정·결제",
     state: "planned",
     detail: "온라인 결제는 없습니다. 일정·요금 안내 후 계좌 입금으로 확정합니다.",

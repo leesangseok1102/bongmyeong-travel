@@ -4,6 +4,7 @@ import { getAllPensions, listInquiries } from "@/lib/data";
 import { channelLabel, CHANNEL_LABELS } from "@/lib/channel";
 import { formatDateTime, formatKrw, STATUS_CLASSES, STATUS_LABELS, stayLabel } from "@/lib/format";
 import { updateInquiryDetails, updateInquiryStatus } from "@/app/admin/actions";
+import ReplyEditor from "@/components/admin/reply-editor";
 
 export const dynamic = "force-dynamic";
 
@@ -68,7 +69,9 @@ export default async function AdminInquiriesPage({
 
       {params.updated && (
         <p className="rounded-2xl border border-emerald-200 bg-emerald-50 px-5 py-3.5 text-[13px] text-emerald-800">
-          저장되었습니다.
+          {params.updated === "reply"
+            ? "답변을 저장했습니다. 손님은 ‘문의 확인’ 화면에서 접수번호와 연락처 뒷자리를 넣으면 이 답변을 글과 소리로 볼 수 있습니다."
+            : "저장되었습니다."}
         </p>
       )}
       {params.error && (
@@ -139,6 +142,11 @@ export default async function AdminInquiriesPage({
                       <span className="rounded-full bg-cream-100 px-2 py-0.5 text-[11px] font-medium text-forest-600">
                         {channelLabel(inquiry.channel)}
                       </span>
+                      {inquiry.reply_message ? (
+                        <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-800">
+                          답변 등록
+                        </span>
+                      ) : null}
                       {inquiry.quoted_amount ? (
                         <span className="text-[11px] font-semibold text-forest-500">{formatKrw(inquiry.quoted_amount)}</span>
                       ) : null}
@@ -254,6 +262,15 @@ export default async function AdminInquiriesPage({
                         저장
                       </button>
                     </form>
+                  </div>
+                  <div className="mt-4">
+                    <ReplyEditor
+                      key={`${inquiry.id}-${inquiry.replied_at ?? "none"}`}
+                      inquiryId={inquiry.id}
+                      guestName={inquiry.guest_name}
+                      defaultReply={inquiry.reply_message ?? ""}
+                      repliedAt={inquiry.replied_at}
+                    />
                   </div>
                 </div>
               </details>

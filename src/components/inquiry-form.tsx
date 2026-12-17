@@ -1,8 +1,11 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { CHANNEL_COOKIE } from "@/components/channel-tracker";
+import DictationTextarea from "@/components/dictation-textarea";
 import { formatKrw } from "@/lib/format";
+import { receiptOf } from "@/lib/inquiry";
 import { isRangeBlocked, onInquiryTarget, onStaySearch } from "@/lib/stay-search";
 
 type UnitOption = {
@@ -245,7 +248,7 @@ export default function InquiryForm({ pensions, defaultPensionSlug, defaultUnitI
         return;
       }
 
-      const receipt = (result.id ?? "").replace(/-/g, "").slice(0, 8).toUpperCase();
+      const receipt = receiptOf(result.id ?? "");
       setState({
         kind: "done",
         receipt,
@@ -284,9 +287,19 @@ export default function InquiryForm({ pensions, defaultPensionSlug, defaultUnitI
             접수번호 {state.receipt}
           </p>
         )}
-        <button type="button" onClick={() => setState({ kind: "idle" })} className="btn-ghost mt-6 !py-2.5">
-          새 문의 작성
-        </button>
+        <p className="mt-4 max-w-sm text-[12px] leading-relaxed text-forest-500">
+          담당자가 답변을 남기면 ‘문의 확인’에서 접수번호와 연락처 뒷자리를 넣어 글과 🔊 소리로 들을 수 있습니다.
+        </p>
+        <div className="mt-5 flex flex-col items-center gap-2 sm:flex-row">
+          {state.receipt && (
+            <Link href={`/inquiry?receipt=${state.receipt}`} className="btn-primary !py-2.5">
+              내 문의 확인하기
+            </Link>
+          )}
+          <button type="button" onClick={() => setState({ kind: "idle" })} className="btn-ghost !py-2.5">
+            새 문의 작성
+          </button>
+        </div>
       </div>
     );
   }
@@ -566,13 +579,15 @@ export default function InquiryForm({ pensions, defaultPensionSlug, defaultUnitI
           <label className="label" htmlFor="message">
             요청사항
           </label>
-          <textarea
+          <DictationTextarea
             id="message"
             name="message"
             rows={4}
             maxLength={1000}
             className="field resize-y"
             placeholder="이용 인원, 원하는 체험, 도착 시간 등 편하게 적어 주세요."
+            buttonLabel="말로 문의하기"
+            hint="마이크를 누르고 말하면 글로 바뀝니다. 여러 번 나눠 말해도 이어서 붙습니다."
           />
         </div>
 
