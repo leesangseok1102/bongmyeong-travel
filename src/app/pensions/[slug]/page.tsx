@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import SiteHeader from "@/components/site-header";
 import CopyButton from "@/components/copy-button";
-import { getPensionBySlug } from "@/lib/data";
+import { getPensionBySlug, getPublishedPensions } from "@/lib/data";
 import { formatKrw, todayInSeoul } from "@/lib/format";
 import { activeUnits, priceFrom, stageLabel, stayTypeLabel, UNIT_TYPE_LABELS } from "@/lib/stay";
 import { getBlockedDateMap } from "@/lib/availability";
@@ -13,6 +13,14 @@ import { REFERENCE_CAPTION, REFERENCE_CREDIT, stayImages } from "@/content/stay-
 
 // 5분 캐시(ISR). 관리자 저장·동기화는 별도 화면에서 즉시 확인한다.
 export const revalidate = 300;
+
+// 발행된 숙소는 빌드 때 미리 렌더해 두고, 나중에 추가된 숙소는 첫 요청 때 생성한다.
+export const dynamicParams = true;
+
+export async function generateStaticParams() {
+  const pensions = await getPublishedPensions();
+  return pensions.map((pension) => ({ slug: pension.slug }));
+}
 
 type Props = { params: Promise<{ slug: string }> };
 
