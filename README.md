@@ -1,4 +1,4 @@
-# 봉명리 여행 (Bongmyeong Travel)
+# 봉명로 여행 (Bongmyeong Travel)
 
 강원 횡성군 청일면 봉명리의 숙박·체험을 안내하고, 펜션 위탁 운영(예약·홍보·시설/수익 관리)을
 데모로 보여 주는 공개 웹사이트입니다. Next.js(App Router) + TypeScript + Tailwind CSS,
@@ -57,10 +57,10 @@
 | `SUPABASE_URL` | Supabase 프로젝트 URL (`https://xxxx.supabase.co`) |
 | `SUPABASE_SERVICE_ROLE_KEY` | Supabase service_role 키 (서버 전용, 절대 공개 금지) |
 | `ADMIN_USERNAME` | 관리자 아이디 (기본 `admin`) |
-| `ADMIN_PASSWORD_HASH` | `scrypt$<saltHex>$<hashHex>` 형식의 비밀번호 해시 |
+| `ADMIN_PASSWORD_HASH` | `scrypt$<saltHex>$<hashHex>` 형식의 비밀번호 해시 (비우면 코드 기본값 = 비밀번호 `12345`) |
 | `ADMIN_SESSION_SECRET` | 세션 쿠키 서명 키 (32자 이상 랜덤) |
 | `PARTNER_USERNAME` | 파트너 포털 아이디 (기본 `partner`) |
-| `PARTNER_PASSWORD_HASH` | 파트너 비밀번호 해시 (같은 형식) |
+| `PARTNER_PASSWORD_HASH` | 파트너 비밀번호 해시 (같은 형식, 비우면 기본값 `12345`) |
 | `PARTNER_SESSION_SECRET` | 파트너 세션 서명 키 (비우면 `ADMIN_SESSION_SECRET` 사용) |
 | `NEXT_PUBLIC_SITE_URL` | (선택) iCal 내보내기 주소의 도메인. 비우면 `https://bongmyeong-travel.vercel.app` |
 | `SYNC_API_SECRET` | (선택) `POST /api/sync-ical`을 `x-sync-secret` 헤더로 호출할 때 쓸 비밀값 |
@@ -114,6 +114,11 @@ npm run build                # 배포 전 빌드 검증
 ## 보안 메모
 - DB 접근은 모두 서버 컴포넌트·서버 액션·라우트 핸들러에서 service_role 키로만 수행합니다.
   브라우저에는 Supabase 키가 전혀 내려가지 않습니다.
-- 관리자 세션은 HMAC 서명된 httpOnly 쿠키(8시간)이며, 비밀번호는 scrypt 해시로만 보관합니다.
+- 관리자 세션은 HMAC 서명된 httpOnly 쿠키(30일 유지)이며, 비밀번호는 scrypt 해시로만 보관합니다.
+- 2026-12-17 대표님 지시로 관리자·파트너 기본 비밀번호를 `12345`로 단순화했습니다(폰에서 숫자만 입력).
+  로그인 화면 아이디(`admin` / `partner`)는 미리 채워져 있고, 한 번 로그인하면 30일간 유지되어
+  고객용 페이지(`/`) 하단·모바일 메뉴의 **관리자**를 누르면 바로 관리자 화면이 열립니다.
+  보안을 강화하려면 `node scripts/hash-password.mjs "새비밀번호"`로 해시를 만들어
+  Vercel 환경변수 `ADMIN_PASSWORD_HASH`·`PARTNER_PASSWORD_HASH`에 넣으면 됩니다.
 - 로그인은 IP 기준 15분에 5회 실패 시 잠깁니다.
 - 문의 폼은 허니팟 + IP 해시 기준 시간당 8건 제한으로 스팸을 줄입니다.

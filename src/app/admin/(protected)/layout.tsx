@@ -20,7 +20,7 @@ export default async function ProtectedAdminLayout({ children }: { children: Rea
               </svg>
             </span>
             <span className="leading-tight">
-              <span className="block font-serif text-[15px] font-bold text-forest-800">봉명리 여행</span>
+              <span className="block font-serif text-[15px] font-bold text-forest-800">봉명로 여행</span>
               <span className="block text-[10px] tracking-[0.16em] text-forest-400">OPERATIONS</span>
             </span>
           </Link>

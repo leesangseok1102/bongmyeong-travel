@@ -2,7 +2,17 @@ import crypto from "node:crypto";
 import { cookies } from "next/headers";
 
 const COOKIE_NAME = "bm_admin_session";
-const SESSION_HOURS = 8;
+// 운영자가 폰에서 한 번 로그인하면 한 달간 다시 입력하지 않도록 30일 유지한다.
+const SESSION_DAYS = 30;
+const SESSION_HOURS = SESSION_DAYS * 24;
+
+/**
+ * 환경변수(ADMIN_PASSWORD_HASH)가 비어 있을 때 쓰는 기본 비밀번호 해시.
+ * 2026-12-17 대표님 지시로 기본 비밀번호를 12345로 단순화했다(폰에서 숫자만 입력).
+ * 운영 환경에서는 ADMIN_PASSWORD_HASH로 언제든 교체할 수 있다.
+ */
+const DEFAULT_ADMIN_PASSWORD_HASH =
+  "scrypt$a372a0156fa2d04580d8768a04c35187$aab6ba89fb8dcba43c58503bdcf36e41289cb38e7f49b9b1a9c590fceb4b400113117d79396ed1479473bf11686b5842c523aebc7feb900c79d7f9ef5a9c5d97";
 
 export const ADMIN_COOKIE = COOKIE_NAME;
 
@@ -43,7 +53,7 @@ export function verifyUsername(input: string): boolean {
  * 평문 비밀번호는 저장소나 코드에 남지 않는다.
  */
 export function verifyPassword(input: string): boolean {
-  const stored = process.env.ADMIN_PASSWORD_HASH;
+  const stored = process.env.ADMIN_PASSWORD_HASH?.trim() || DEFAULT_ADMIN_PASSWORD_HASH;
   if (!stored) return false;
 
   const parts = stored.split("$");

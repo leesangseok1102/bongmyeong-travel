@@ -19,7 +19,7 @@ export default function NotFound() {
           </Link>
         </div>
         <p className="mt-8 text-[12px] text-forest-400">
-          봉명리 여행 · 강원 횡성 청일면 봉명리 ·{" "}
+          봉명로 여행 · 강원 횡성 청일면 봉명리 ·{" "}
           <Link href="/" className="underline decoration-forest-300 underline-offset-4">
             홈으로
           </Link>

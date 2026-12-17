@@ -103,7 +103,7 @@ export default function GuideTabs({ defaultTab = "update" as GuideTabKey }: { de
           ))}
         </ol>
         <p className="mt-3 text-[11px] text-forest-500">
-          문의: 관리자 → 예약·문의 | 달력: 관리자 → 통합 달력 | 봉명리 여행 · 봉명고라데이 영농조합법인
+          문의: 관리자 → 예약·문의 | 달력: 관리자 → 통합 달력 | 봉명로 여행 · 봉명고라데이 영농조합법인
         </p>
       </section>
     </div>

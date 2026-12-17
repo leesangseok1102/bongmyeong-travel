@@ -33,7 +33,7 @@ export default async function AdminLoginPage({
               <path d="M4 20V10.8L12 4l8 6.8V20h-5.4v-5.6H9.4V20H4Z" fill="currentColor" opacity="0.92" />
             </svg>
           </span>
-          <span className="font-serif text-lg font-bold text-forest-800">봉명리 여행</span>
+          <span className="font-serif text-lg font-bold text-forest-800">봉명로 여행</span>
         </Link>
 
         <div className="card mt-6 p-7 sm:p-8">
@@ -51,6 +51,7 @@ export default async function AdminLoginPage({
                 id="username"
                 name="username"
                 className="field"
+                defaultValue="admin"
                 placeholder="admin"
                 autoComplete="username"
                 maxLength={60}
@@ -66,6 +67,7 @@ export default async function AdminLoginPage({
                 name="password"
                 type="password"
                 className="field"
+                inputMode="numeric"
                 autoComplete="current-password"
                 required
               />
@@ -83,14 +85,13 @@ export default async function AdminLoginPage({
           </form>
 
           <p className="mt-5 text-[12px] leading-relaxed text-forest-400">
-            로그인은 8시간 유지되며, 5회 이상 실패하면 15분간 잠깁니다. 초기 계정 정보는 담당자에게
-            받으세요.
+            한 번 로그인하면 30일 동안 유지됩니다. 아이디는 미리 채워져 있으니 비밀번호만 입력하시면 됩니다.
           </p>
         </div>
 
         <p className="mt-6 text-center text-[12px] text-forest-400">
           <Link href="/" className="hover:text-forest-700">
-            ← 봉명리 여행 사이트로 돌아가기
+            ← 봉명로 여행 사이트로 돌아가기
           </Link>
         </p>
       </div>

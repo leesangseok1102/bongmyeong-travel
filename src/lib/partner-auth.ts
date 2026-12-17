@@ -2,7 +2,16 @@ import crypto from "node:crypto";
 import { cookies } from "next/headers";
 
 const COOKIE_NAME = "bm_partner_session";
-const SESSION_HOURS = 8;
+// 파트너도 폰에서 한 번 로그인하면 한 달간 유지한다.
+const SESSION_DAYS = 30;
+const SESSION_HOURS = SESSION_DAYS * 24;
+
+/**
+ * PARTNER_PASSWORD_HASH가 비어 있을 때의 기본 비밀번호 해시.
+ * 2026-12-17 대표님 지시로 기본 비밀번호를 12345로 단순화했다.
+ */
+const DEFAULT_PARTNER_PASSWORD_HASH =
+  "scrypt$24fdb63b08da6eb060aca05133a9e329$45cecd4a549edd5cfc94a80ce7ac3821714cb984529887b7205d907ca2df99930359abcc58b8776d0aede83199f18dc91933a7c13e5b26cd8a6399287df2fe64";
 
 function secret(): string {
   const value = process.env.PARTNER_SESSION_SECRET ?? process.env.ADMIN_SESSION_SECRET;
@@ -36,7 +45,7 @@ export function verifyPartnerUsername(input: string): boolean {
 }
 
 export function verifyPartnerPassword(input: string): boolean {
-  const stored = process.env.PARTNER_PASSWORD_HASH;
+  const stored = process.env.PARTNER_PASSWORD_HASH?.trim() || DEFAULT_PARTNER_PASSWORD_HASH;
   if (!stored) return false;
 
   const parts = stored.split("$");

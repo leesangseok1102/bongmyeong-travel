@@ -39,7 +39,7 @@ export async function GET(_request: NextRequest, context: { params: Promise<{ un
       status: string;
       pensions?: { name?: string } | null;
     };
-    const pensionName = unit.pensions?.name ?? "봉명리 여행";
+    const pensionName = unit.pensions?.name ?? "봉명로 여행";
 
     const [inquiryRes, blockRes] = await Promise.all([
       client
@@ -69,15 +69,15 @@ export async function GET(_request: NextRequest, context: { params: Promise<{ un
         uid: `bm-inquiry-${row.id}@bongmyeong-travel`,
         start: row.check_in,
         end: row.check_out,
-        summary: "예약됨 (봉명리 여행)",
-        description: "봉명리 여행 자체 예약",
+        summary: "예약됨 (봉명로 여행)",
+        description: "봉명로 여행 자체 예약",
       });
     }
 
     const summaryBySource: Record<string, string> = {
-      naver: "네이버 예약 (봉명리 여행)",
-      other: "외부 예약 (봉명리 여행)",
-      block: "예약 마감 (봉명리 여행)",
+      naver: "네이버 예약 (봉명로 여행)",
+      other: "외부 예약 (봉명로 여행)",
+      block: "예약 마감 (봉명로 여행)",
     };
 
     for (const raw of blockRes.data ?? []) {
@@ -94,13 +94,13 @@ export async function GET(_request: NextRequest, context: { params: Promise<{ un
         uid: `bm-${row.source}-${row.id}@bongmyeong-travel`,
         start: row.check_in,
         end: row.check_out,
-        summary: summaryBySource[row.source] ?? "예약 마감 (봉명리 여행)",
-        description: row.source === "block" ? "관리자 날짜 차단" : "봉명리 여행 외부 채널 예약",
+        summary: summaryBySource[row.source] ?? "예약 마감 (봉명로 여행)",
+        description: row.source === "block" ? "관리자 날짜 차단" : "봉명로 여행 외부 채널 예약",
       });
     }
 
     const feed = buildIcalFeed({
-      calendarName: `봉명리 여행 · ${pensionName} · ${unit.name}`,
+      calendarName: `봉명로 여행 · ${pensionName} · ${unit.name}`,
       events,
     });
 

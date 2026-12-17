@@ -196,7 +196,7 @@ export default async function HomePage() {
               <p className="mt-5 text-[15px] leading-relaxed text-forest-600">
                 봉명리는 행정구역으로는 강원 횡성군 청일면에 속한 산촌 마을입니다. 고라데이마을은 그 안에서
                 숙박·체험·식사를 함께 운영해 온 마을로, 2026년부터 ‘농촌에서 살아보기’와 돌봄 프로그램을
-                넓혀 가고 있습니다. 봉명리 여행은 그 경험을 바탕으로 마을 안의 다른 숙소들도 함께 안내합니다.
+                넓혀 가고 있습니다. 봉명로 여행은 그 경험을 바탕으로 마을 안의 다른 숙소들도 함께 안내합니다.
               </p>
 
               <dl className="mt-8 space-y-3">
@@ -232,7 +232,7 @@ export default async function HomePage() {
                     “마을에 머무는 동안 불편한 게 없도록, 예약부터 도착까지 한 사람이 끝까지
                     챙기겠습니다.”
                   </p>
-                  <p className="mt-4 text-[13px] text-forest-500">봉명리 여행 · 봉명고라데이 영농조합법인 운영</p>
+                  <p className="mt-4 text-[13px] text-forest-500">봉명로 여행 · 봉명고라데이 영농조합법인 운영</p>
                   <div className="mt-6 grid grid-cols-3 gap-3 border-t border-cream-200 pt-5 text-center">
                     <div>
                       <p className="font-serif text-xl text-forest-800">8동</p>
@@ -300,7 +300,7 @@ export default async function HomePage() {
       <footer className="border-t border-cream-200 bg-cream-50 py-10">
         <div className="wrap flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <p className="font-serif text-[15px] font-bold text-forest-800">봉명리 여행</p>
+            <p className="font-serif text-[15px] font-bold text-forest-800">봉명로 여행</p>
             <p className="mt-1 text-[12px] text-forest-500">
               운영 · 봉명고라데이 영농조합법인 | 강원특별자치도 횡성군 청일면 봉명로 375-1
             </p>
@@ -309,7 +309,7 @@ export default async function HomePage() {
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-4 text-[12px] text-forest-500">
-            <CopyButton value="https://bongmyeong-travel.vercel.app/" label="봉명리 여행 링크 복사" size="sm" />
+            <CopyButton value="https://bongmyeong-travel.vercel.app/" label="봉명로 여행 링크 복사" size="sm" />
             <Link href="/#stay" className="hover:text-forest-800">
               숙박
             </Link>
@@ -320,7 +320,7 @@ export default async function HomePage() {
               집·펜션 맡기기
             </Link>
             <Link href="/admin" className="text-forest-400 hover:text-forest-800">
-              운영자 로그인
+              관리자
             </Link>
           </div>
         </div>
@@ -332,7 +332,7 @@ export default async function HomePage() {
           __html: JSON.stringify({
             "@context": "https://schema.org",
             "@type": "LodgingBusiness",
-            name: "봉명리 여행",
+            name: "봉명로 여행",
             description: "강원 횡성 청일면 봉명리의 숙박·체험 통합 안내",
             address: {
               "@type": "PostalAddress",

@@ -10,7 +10,7 @@ import { siteUrl } from "@/lib/ota";
 export const metadata: Metadata = {
   title: "파트너 안내 | 펜션·주택 운영 위탁",
   description:
-    "봉명리 여행의 펜션 위탁 운영과 주말주택·세컨하우스 관리 서비스. 예약·마케팅·청소·시설관리·부재 중 긴급 점검까지 마을 사람이 직접 맡습니다.",
+    "봉명로 여행의 펜션 위탁 운영과 주말주택·세컨하우스 관리 서비스. 예약·마케팅·청소·시설관리·부재 중 긴급 점검까지 마을 사람이 직접 맡습니다.",
 };
 
 const TARGETS = [
@@ -225,7 +225,7 @@ const FAQ = [
   },
 ];
 
-const OWNER_MESSAGE = `안녕하세요, 봉명리 여행입니다.
+const OWNER_MESSAGE = `안녕하세요, 봉명로 여행입니다.
 보내주신 집(펜션) 위탁 상담 가능 여부 확인했습니다.
 가능하시면 이번 주 중 15분 통화로 맡길 범위만 정하고, 방문 확인 후 견적 드리겠습니다.
 상담은 무료이고, 진행하지 않으셔도 됩니다.`;
@@ -245,7 +245,7 @@ export default function PartnerPage() {
               </svg>
             </span>
             <span className="leading-tight">
-              <span className="block font-serif text-[17px] font-bold text-forest-800">봉명리 여행</span>
+              <span className="block font-serif text-[17px] font-bold text-forest-800">봉명로 여행</span>
               <span className="block text-[10px] tracking-[0.18em] text-forest-500">PARTNER</span>
             </span>
           </Link>
@@ -676,7 +676,7 @@ export default function PartnerPage() {
       <footer className="border-t border-cream-200 bg-cream-50 py-10">
         <div className="wrap flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <p className="font-serif text-[15px] font-bold text-forest-800">봉명리 여행 · 파트너</p>
+            <p className="font-serif text-[15px] font-bold text-forest-800">봉명로 여행 · 파트너</p>
             <p className="mt-1 text-[12px] text-forest-500">운영 · 봉명고라데이 영농조합법인</p>
             <p className="mt-1 text-[12px] text-forest-400">표시된 요금은 예시이며 현장 확인 후 확정됩니다.</p>
           </div>

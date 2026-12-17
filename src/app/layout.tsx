@@ -3,8 +3,8 @@ import "./globals.css";
 import ChannelTracker from "@/components/channel-tracker";
 import { siteUrl } from "@/lib/ota";
 
-const SITE_NAME = "봉명리 여행";
-const TITLE = "봉명리 여행 · 강원 횡성 산촌 마을 숙박·체험";
+const SITE_NAME = "봉명로 여행";
+const TITLE = "봉명로 여행 · 강원 횡성 산촌 마을 숙박·체험";
 const DESCRIPTION =
   "해발 350m 산촌 마을, 강원 횡성 청일면 봉명리. 마을 숙소·독채·캠핑·글램핑을 한곳에서 비교하고 숙박 문의를 남겨 주세요.";
 
@@ -16,7 +16,7 @@ export const metadata: Metadata = {
     template: `%s | ${SITE_NAME}`,
   },
   description: DESCRIPTION,
-  keywords: ["봉명리", "고라데이마을", "횡성 숙박", "청일면 펜션", "강원 마을여행", "농촌체험", "봉명리 여행"],
+  keywords: ["봉명리", "고라데이마을", "횡성 숙박", "청일면 펜션", "강원 마을여행", "농촌체험", "봉명로 여행"],
   alternates: { canonical: "/" },
   openGraph: {
     type: "website",

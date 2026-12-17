@@ -27,7 +27,7 @@ export default function SiteHeader() {
           </span>
           <span className="leading-tight">
             <span className="block font-serif text-[17px] font-bold tracking-tight text-forest-800">
-              봉명리 여행
+              봉명로 여행
             </span>
             <span className="block text-[10px] font-medium tracking-[0.18em] text-forest-500">
               BONGMYEONG · HOENGSEONG
@@ -82,6 +82,13 @@ export default function SiteHeader() {
             ))}
             <Link href="/#inquiry" onClick={() => setOpen(false)} className="btn-primary mt-2 mb-3">
               숙박 문의하기
+            </Link>
+            <Link
+              href="/admin"
+              onClick={() => setOpen(false)}
+              className="mb-2 border-t border-cream-200 pt-3 text-[12px] text-forest-400"
+            >
+              관리자
             </Link>
           </div>
         </div>

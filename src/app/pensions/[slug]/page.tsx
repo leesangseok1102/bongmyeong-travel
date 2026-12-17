@@ -30,11 +30,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!pension) return { title: "숙소를 찾을 수 없습니다" };
   return {
     title: `${pension.name} · ${stayTypeLabel(pension.stay_type)}`,
-    description: pension.summary ?? "봉명리 여행 숙소 안내",
+    description: pension.summary ?? "봉명로 여행 숙소 안내",
     alternates: { canonical: `/pensions/${slug}` },
     openGraph: {
-      title: `${pension.name} · 봉명리 여행`,
-      description: pension.summary ?? "봉명리 여행 숙소 안내",
+      title: `${pension.name} · 봉명로 여행`,
+      description: pension.summary ?? "봉명로 여행 숙소 안내",
       url: `/pensions/${slug}`,
       type: "website",
     },
@@ -75,7 +75,7 @@ export default async function PensionDetailPage({ params }: Props) {
           <div className="wrap relative">
             <nav className="text-[12px] text-cream-100/60">
               <Link href="/" className="hover:text-cream-50">
-                봉명리 여행
+                봉명로 여행
               </Link>
               <span className="mx-2">/</span>
               <Link href="/#stay" className="hover:text-cream-50">

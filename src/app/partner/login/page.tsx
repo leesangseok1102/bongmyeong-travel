@@ -33,7 +33,7 @@ export default async function PartnerLoginPage({
               <path d="M4 20V10.8L12 4l8 6.8V20h-5.4v-5.6H9.4V20H4Z" fill="currentColor" opacity="0.92" />
             </svg>
           </span>
-          <span className="font-serif text-lg font-bold text-forest-800">봉명리 여행 · 파트너</span>
+          <span className="font-serif text-lg font-bold text-forest-800">봉명로 여행 · 파트너</span>
         </Link>
 
         <div className="card mt-6 p-7 sm:p-8">
@@ -47,13 +47,13 @@ export default async function PartnerLoginPage({
               <label className="label" htmlFor="username">
                 아이디
               </label>
-              <input id="username" name="username" className="field" placeholder="partner" autoComplete="username" maxLength={60} required />
+              <input id="username" name="username" className="field" defaultValue="partner" placeholder="partner" autoComplete="username" maxLength={60} required />
             </div>
             <div>
               <label className="label" htmlFor="password">
                 비밀번호
               </label>
-              <input id="password" name="password" type="password" className="field" autoComplete="current-password" required />
+              <input id="password" name="password" type="password" className="field" inputMode="numeric" autoComplete="current-password" required />
             </div>
 
             {errorMessage && (
@@ -68,7 +68,7 @@ export default async function PartnerLoginPage({
           </form>
 
           <p className="mt-5 text-[12px] leading-relaxed text-forest-400">
-            계정은 상담 후 발급됩니다. 아직 계정이 없으시면 파트너 상담을 신청해 주세요.
+            한 번 로그인하면 30일 동안 유지됩니다. 아이디를 바꾸실 때만 입력하시면 됩니다.
           </p>
         </div>
 

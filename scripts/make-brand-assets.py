@@ -61,7 +61,7 @@ def ridge(width: int, height: int, base: float, amplitude: float, color: tuple[i
 
 
 def draw_house(draw: ImageDraw.ImageDraw, x: float, y: float, size: float, color: tuple[int, int, int, int]) -> None:
-    """봉명리 여행 로고와 같은 집 모양."""
+    """봉명로 여행 로고와 같은 집 모양."""
     draw.polygon(
         [(x, y + size * 0.42), (x + size * 0.5, y), (x + size, y + size * 0.42),
          (x + size, y + size), (x + size * 0.63, y + size), (x + size * 0.63, y + size * 0.62),
@@ -96,7 +96,7 @@ def make_og() -> Image.Image:
         title_font = ImageFont.truetype(SERIF, 104)
         sub_font = ImageFont.truetype(SANS, 34)
         tag_font = ImageFont.truetype(SANS, 24)
-        draw.text((116, 92), "봉명리 여행", font=title_font, fill=CREAM)
+        draw.text((116, 92), "봉명로 여행", font=title_font, fill=CREAM)
         draw.text((120, 232), "강원 횡성 청일면 봉명리 · 해발 350m 산촌 마을", font=sub_font, fill=(242, 233, 218, 235))
         draw.text((120, 288), "마당 있는 마을 숙소 · 캠핑 · 글램핑", font=sub_font, fill=(242, 233, 218, 200))
         draw.text((80, 566), "BONGMYEONG · HOENGSEONG", font=tag_font, fill=CREAM)
@@ -140,7 +140,7 @@ def make_og_illustration() -> Image.Image:
     small_font = ImageFont.truetype(SANS, 26)
     tag_font = ImageFont.truetype(SANS, 24)
 
-    draw.text((116, 92), "봉명리 여행", font=title_font, fill=CREAM)
+    draw.text((116, 92), "봉명로 여행", font=title_font, fill=CREAM)
     draw.text((120, 232), "강원 횡성 청일면 봉명리 · 해발 350m 산촌 마을", font=sub_font, fill=(242, 233, 218, 225))
     draw.text((120, 288), "마을 숙소 · 독채 · 캠핑 · 글램핑을 한곳에서", font=sub_font, fill=(242, 233, 218, 190))
 
