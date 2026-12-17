@@ -93,8 +93,12 @@ function dateNearLabel(text: string, tokens: DateToken[], label: RegExp): string
 function cleanName(raw: string): string | null {
   let name = raw
     .replace(/[|/\\()[\],·:：]/g, " ")
-    .replace(/\s*(님|고객님|예약자|고객)\s*$/g, "")
+    .replace(/\s*(고객님|예약자|고객)\s*$/g, "")
     .trim();
+  // "홍길동 님"처럼 띄어 쓴 경우와 2~3자 이름 뒤의 '님'만 떼어 낸다.
+  // "테스트손님"처럼 '손님'이 이름의 일부인 경우는 그대로 둔다.
+  name = name.replace(/\s+님\s*$/g, "").trim();
+  if (!/^[가-힣]{4,}님$/.test(name)) name = name.replace(/님$/g, "").trim();
   if (!name) return null;
   const first = name.split(/\s+/)[0];
   if (first.length < 2 || first.length > 20) return null;
