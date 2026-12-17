@@ -85,7 +85,11 @@ export default function ServiceBuilder() {
 
   const { lines, message } = useMemo(() => {
     const picked = ITEMS.filter((item) => selected.includes(item.key));
-    const rows: PlanLine[] = picked.map((item) => ({ label: item.title, value: item.price }));
+    const rows: PlanLine[] = picked.map((item) =>
+      item.key === "cctv" && cctv
+        ? { label: item.title, value: `${cctv.presetLabel} · ${won(cctv.total)}원 (VAT 포함)` }
+        : { label: item.title, value: item.price },
+    );
 
     const once: string[] = [];
     if (has("cctv")) {

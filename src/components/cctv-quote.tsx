@@ -76,7 +76,7 @@ export default function CctvQuote({ onChange }: { onChange?: (totals: CctvTotals
       total: quote.total,
       n: calc.n,
       preset: presetKey,
-      presetLabel: activePreset ? activePreset.label : `직접 구성 (${calc.n}대)`,
+      presetLabel: activePreset ? activePreset.label : `직접 구성 ${calc.n}대`,
     });
   }, [calc.n, presetKey, activePreset, onChange, quote.supply, quote.vat, quote.total]);
 
