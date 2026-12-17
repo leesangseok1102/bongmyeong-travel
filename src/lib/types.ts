@@ -16,6 +16,33 @@ export type Unit = {
   includes: string[] | null;
   status: UnitStatus;
   sort_order: number;
+  airbnb_ical_url?: string | null;
+  other_ical_url?: string | null;
+  naver_booking_url?: string | null;
+  ical_synced_at?: string | null;
+  ical_sync_result?: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export type ExternalSource = "airbnb" | "other" | "naver" | "block";
+export type ExternalStatus = "active" | "cancelled";
+
+export type ExternalBlock = {
+  id: string;
+  pension_id: string;
+  unit_id: string;
+  source: ExternalSource;
+  external_uid: string;
+  summary: string | null;
+  guest_name: string | null;
+  phone: string | null;
+  check_in: string;
+  check_out: string;
+  guests: number | null;
+  amount: number | null;
+  memo: string | null;
+  status: ExternalStatus;
   created_at: string;
   updated_at: string;
 };
@@ -45,6 +72,7 @@ export type Pension = {
   stay_type: StayType;
   stage: PensionStage;
   memo: string | null;
+  naver_booking_url?: string | null;
   created_at: string;
   updated_at: string;
   units?: Unit[];

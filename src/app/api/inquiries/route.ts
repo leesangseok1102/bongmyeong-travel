@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { db } from "@/lib/supabase";
 import { normalizeChannel } from "@/lib/channel";
+import { hasBlockingOverlap } from "@/lib/availability";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -145,6 +146,22 @@ export async function POST(request: NextRequest) {
         if (!resolvedPensionId) resolvedPensionId = typedUnit.pension_id;
         // 다른 숙소의 옵션이면 무시한다.
         if (resolvedPensionId && typedUnit.pension_id !== resolvedPensionId) resolvedUnit = null;
+      }
+    }
+
+    // 예약 마감일(자체 확정 예약 · 에어비앤비 iCal · 네이버 예약 · 관리자 차단)과 겹치면 접수하지 않는다.
+    if (checkIn && checkOut && isDate(checkIn) && isDate(checkOut)) {
+      const blocked = await hasBlockingOverlap({
+        pensionId: resolvedPensionId,
+        unitId: resolvedUnit?.id ?? null,
+        checkIn,
+        checkOut,
+      });
+      if (blocked) {
+        return NextResponse.json(
+          { ok: false, error: "선택한 날짜는 이미 예약 마감되었습니다. 달력에서 다른 날짜를 선택해 주세요." },
+          { status: 409 },
+        );
       }
     }
 

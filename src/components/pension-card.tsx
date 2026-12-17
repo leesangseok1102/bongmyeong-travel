@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { Pension } from "@/lib/types";
 import { formatKrw } from "@/lib/format";
 import { activeUnits, priceFrom, stageLabel, stayTypeLabel } from "@/lib/stay";
+import { addNaverUtm } from "@/lib/ota";
 
 const STAGE_STYLES: Record<string, string> = {
   open: "bg-cream-50/15 text-cream-100",
@@ -98,6 +99,16 @@ export default function PensionCard({ pension }: { pension: Pension }) {
           >
             예약 문의
           </Link>
+          {pension.naver_booking_url && (
+            <a
+              href={addNaverUtm(pension.naver_booking_url)}
+              target="_blank"
+              rel="noreferrer"
+              className="mt-2 flex w-full items-center justify-center rounded-full border border-emerald-500/60 bg-emerald-50 px-4 py-2.5 text-[12px] font-semibold text-emerald-700 transition hover:bg-emerald-100"
+            >
+              네이버 예약 ↗
+            </a>
+          )}
         </div>
       </div>
     </article>

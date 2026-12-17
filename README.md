@@ -15,7 +15,8 @@
 | `/admin/login` | 운영자 로그인 |
 | `/admin` | 대시보드(문의 현황·채널별 유입) |
 | `/admin/inquiries` | 예약·문의 목록, 상태 변경, 견적·메모 |
-| `/admin/pensions` | 숙소 등록·수정 + 객실·사이트 옵션별 가격 관리 |
+| `/admin/calendar` | **통합 예약 달력**: 자체·에어비앤비(iCal)·네이버 예약·날짜 차단, iCal 동기화, 네이버 알림 붙여넣기 등록 |
+| `/admin/pensions` | 숙소 등록·수정 + 객실·사이트 옵션별 가격·OTA 연동(iCal·네이버 URL) 관리 |
 | `/admin/partners` | 파트너 상담 접수 관리 |
 | `/admin/revenue` | 숙소별 매출·위탁 수수료 요약, 수수료율 관리 |
 
@@ -25,6 +26,17 @@
 - `units`: 숙소 아래 객실·독채·캠핑 사이트·글램핑 등 **개별 판매 단위와 가격**(`base_price`, `weekend_price`).
   소비자 화면과 문의 폼은 이 옵션 단위로 가격을 보여 주고, 문의에는 선택한 옵션 이름·가격이 함께 저장됩니다.
 - 시드에는 고라데이마을 숙박(1호점)과 캠핑·글램핑, 제휴 2호점, 독채 민박 시범 데모가 들어 있습니다.
+
+## OTA 연동 (에어비앤비 · 네이버 예약)
+
+- **에어비앤비 iCal 양방향**
+  - 가져오기: `/admin/pensions` 옵션에 에어비앤비 호스트 달력의 iCal 주소를 저장 → `/admin/calendar`의 **전체 동기화** 또는 옵션별 **지금 동기화** 버튼(`POST /api/sync-ical`)으로 외부 예약·차단 날짜를 `external_blocks`에 반영(중복 방지, 사라진 일정은 자동 취소).
+  - 내보내기: `GET /api/ical/{unitId}` — 자체 확정 예약·네이버 예약·관리자 차단 날짜를 RFC 5545 VCALENDAR로 반환. 에어비앤비 호스트 → 캘린더 → ‘다른 캘린더 가져오기’에 이 URL을 붙여넣는다.
+- **네이버 예약**
+  - 숙소·옵션에 `naver_booking_url`을 저장하면 소비자 화면 버튼에 `?utm_source=naver_booking&utm_medium=ota&utm_campaign=stay`가 붙는다.
+  - `/admin/calendar`에서 네이버 예약 확정 알림 본문을 붙여넣으면 예약자·체크인/아웃·인원·금액을 추출해 등록하거나, 직접 등록·날짜 차단을 추가할 수 있다.
+- 소비자 예약 달력(`/` 문의 폼)과 숙소 상세는 자체 예약 + 에어비앤비 + 네이버 + 차단 날짜를 **마감**으로 표시하고, `POST /api/inquiries`도 마감 날짜와 겹치면 409로 거절한다.
+- `/admin/revenue`는 채널별(자체 / 에어비앤비 / 네이버 / 기타 외부) 건수·매출·수수료를 집계한다.
 
 ## SNS 유입 추적
 
@@ -49,6 +61,8 @@
 | `PARTNER_USERNAME` | 파트너 포털 아이디 (기본 `partner`) |
 | `PARTNER_PASSWORD_HASH` | 파트너 비밀번호 해시 (같은 형식) |
 | `PARTNER_SESSION_SECRET` | 파트너 세션 서명 키 (비우면 `ADMIN_SESSION_SECRET` 사용) |
+| `NEXT_PUBLIC_SITE_URL` | (선택) iCal 내보내기 주소의 도메인. 비우면 `https://bongmyeong-travel.vercel.app` |
+| `SYNC_API_SECRET` | (선택) `POST /api/sync-ical`을 `x-sync-secret` 헤더로 호출할 때 쓸 비밀값 |
 
 비밀번호 해시 생성:
 
@@ -58,8 +72,8 @@ node scripts/hash-password.mjs "사용할-비밀번호"
 
 ## 데이터베이스
 
-`supabase/schema.sql` 실행 후 `supabase/2026-12-16-expansion.sql`, `supabase/2026-12-16-commission-rates.sql`
-순서로 실행합니다. 테이블·인덱스·트리거와
+`supabase/schema.sql` 실행 후 `supabase/2026-12-16-expansion.sql`, `supabase/2026-12-16-commission-rates.sql`,
+`supabase/2026-12-17-ota-ical.sql` 순서로 실행합니다. 테이블·인덱스·트리거와
 RLS(공개 역할 전면 차단)가 함께 적용되고, 숙소·옵션 시드가 들어갑니다. 세 파일 모두 여러 번 실행해도 안전합니다.
 
 ### 위탁 수수료율 기준

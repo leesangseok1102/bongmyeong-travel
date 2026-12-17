@@ -3,8 +3,11 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import SiteHeader from "@/components/site-header";
 import { getPensionBySlug } from "@/lib/data";
-import { formatKrw } from "@/lib/format";
+import { formatKrw, todayInSeoul } from "@/lib/format";
 import { activeUnits, priceFrom, stageLabel, stayTypeLabel, UNIT_TYPE_LABELS } from "@/lib/stay";
+import { getBlockedDateMap } from "@/lib/availability";
+import { addDays } from "@/lib/ical";
+import { addNaverUtm } from "@/lib/ota";
 
 export const dynamic = "force-dynamic";
 
@@ -27,6 +30,14 @@ export default async function PensionDetailPage({ params }: Props) {
   const paragraphs = (pension.description ?? pension.summary ?? "").split(/\n{2,}/).filter(Boolean);
   const from = priceFrom(pension);
   const isDemo = pension.stage !== "open";
+
+  // 옵션별 마감 날짜(자체 예약 + 에어비앤비 iCal + 네이버 예약 + 차단) — 향후 90일
+  const today = todayInSeoul();
+  const blockedByUnit = await getBlockedDateMap(
+    units.map((unit) => ({ id: unit.id, pension_id: pension.id })),
+    today,
+    addDays(today, 90),
+  );
 
   return (
     <>
@@ -144,6 +155,26 @@ export default async function PensionDetailPage({ params }: Props) {
                           >
                             이 옵션으로 문의
                           </Link>
+                          {(unit.naver_booking_url || pension.naver_booking_url) && (
+                            <a
+                              href={addNaverUtm((unit.naver_booking_url || pension.naver_booking_url) as string)}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="mt-2 flex items-center justify-center rounded-full border border-emerald-500/60 bg-emerald-50 px-4 py-2 text-[12px] font-semibold text-emerald-700 hover:bg-emerald-100"
+                            >
+                              네이버 예약 ↗
+                            </a>
+                          )}
+                          {(blockedByUnit[unit.id] ?? []).length > 0 && (
+                            <p className="mt-2 max-w-[180px] text-[11px] leading-relaxed text-forest-500 sm:ml-auto">
+                              마감일:{" "}
+                              {(blockedByUnit[unit.id] ?? [])
+                                .slice(0, 8)
+                                .map((date) => `${Number(date.slice(5, 7))}.${date.slice(8, 10)}`)
+                                .join(", ")}
+                              {(blockedByUnit[unit.id] ?? []).length > 8 ? " …" : ""}
+                            </p>
+                          )}
                         </div>
                       </div>
                     </li>
@@ -188,6 +219,16 @@ export default async function PensionDetailPage({ params }: Props) {
               <Link href={`/?pension=${pension.slug}#inquiry`} className="btn-primary mt-6 w-full">
                 숙박 문의하기
               </Link>
+              {pension.naver_booking_url && (
+                <a
+                  href={addNaverUtm(pension.naver_booking_url)}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="mt-2 flex w-full items-center justify-center gap-2 rounded-full border border-emerald-500/60 bg-emerald-50 px-6 py-3 text-sm font-semibold text-emerald-700 transition hover:bg-emerald-100"
+                >
+                  네이버 예약하기 ↗
+                </a>
+              )}
               <Link href="/#stay" className="btn-ghost mt-2 w-full !border-0">
                 다른 숙소 보기
               </Link>

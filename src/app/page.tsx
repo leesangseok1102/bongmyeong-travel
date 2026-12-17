@@ -5,6 +5,9 @@ import PensionGrid from "@/components/pension-grid";
 import InquiryForm from "@/components/inquiry-form";
 import { getPublishedPensions } from "@/lib/data";
 import { activeUnits } from "@/lib/stay";
+import { getBlockedDateMap } from "@/lib/availability";
+import { addDays } from "@/lib/ical";
+import { todayInSeoul } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
@@ -67,6 +70,15 @@ export default async function HomePage({
     })),
   }));
   const totalUnits = options.reduce((sum, pension) => sum + pension.units.length, 0);
+
+  // 소비자 예약 달력에 표시할 마감 날짜(자체 확정 예약 + 에어비앤비 iCal + 네이버 예약 + 차단)
+  const today = todayInSeoul();
+  const availabilityHorizon = addDays(today, 150);
+  const blockedByUnit = await getBlockedDateMap(
+    pensions.flatMap((pension) => activeUnits(pension).map((unit) => ({ id: unit.id, pension_id: pension.id }))),
+    today,
+    availabilityHorizon,
+  );
 
   return (
     <>
@@ -273,6 +285,7 @@ export default async function HomePage({
               pensions={options}
               defaultPensionSlug={params.pension ?? flagship?.slug}
               defaultUnitId={params.unit}
+              blockedDates={blockedByUnit}
             />
           </div>
         </section>

@@ -24,12 +24,49 @@ type Props = {
   pensions: PensionOption[];
   defaultPensionSlug?: string;
   defaultUnitId?: string;
+  /** 옵션(unit)별 마감 날짜(YYYY-MM-DD). 자체 확정 예약 + 에어비앤비 iCal + 네이버 예약 + 차단 */
+  blockedDates?: Record<string, string[]>;
 };
 
 type State =
   | { kind: "idle" }
   | { kind: "error"; message: string }
   | { kind: "done"; receipt: string; pensionName: string; unitName: string | null };
+
+const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
+
+function seoulDateString(date: Date): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Seoul",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(date);
+}
+
+function addDaysStr(date: string, days: number): string {
+  const d = new Date(`${date}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+
+function shiftMonth(month: string, delta: number): string {
+  const [year, mon] = month.split("-").map((part) => Number(part));
+  const d = new Date(Date.UTC(year, mon - 1 + delta, 1));
+  return d.toISOString().slice(0, 7);
+}
+
+function monthCells(month: string): (string | null)[] {
+  const [year, mon] = month.split("-").map((part) => Number(part));
+  const firstWeekday = new Date(Date.UTC(year, mon - 1, 1)).getUTCDay();
+  const daysInMonth = new Date(Date.UTC(year, mon, 0)).getUTCDate();
+  const cells: (string | null)[] = Array.from({ length: firstWeekday }, () => null);
+  for (let day = 1; day <= daysInMonth; day += 1) {
+    cells.push(`${month}-${String(day).padStart(2, "0")}`);
+  }
+  while (cells.length % 7 !== 0) cells.push(null);
+  return cells;
+}
 
 function readChannelCookie(): Record<string, unknown> {
   if (typeof document === "undefined") return {};
@@ -47,26 +84,78 @@ function readChannelCookie(): Record<string, unknown> {
   return {};
 }
 
-export default function InquiryForm({ pensions, defaultPensionSlug, defaultUnitId }: Props) {
+export default function InquiryForm({ pensions, defaultPensionSlug, defaultUnitId, blockedDates = {} }: Props) {
   const initialPensionId = useMemo(() => {
     const matched = pensions.find((pension) => pension.slug === defaultPensionSlug);
     return matched?.id ?? "";
   }, [pensions, defaultPensionSlug]);
 
+  const today = useMemo(() => seoulDateString(new Date()), []);
+
   const [pensionId, setPensionId] = useState(initialPensionId);
   const [unitId, setUnitId] = useState(defaultUnitId ?? "");
+  const [checkIn, setCheckIn] = useState("");
+  const [checkOut, setCheckOut] = useState("");
+  const [calendarMonth, setCalendarMonth] = useState(() => today.slice(0, 7));
+  const [rangeMessage, setRangeMessage] = useState("");
   const [state, setState] = useState<State>({ kind: "idle" });
   const [submitting, setSubmitting] = useState(false);
-  const today = new Date().toISOString().slice(0, 10);
 
   const selectedPension = pensions.find((pension) => pension.id === pensionId) ?? null;
   const units = selectedPension?.units ?? [];
   const selectedUnit = units.find((unit) => unit.id === unitId) ?? null;
 
+  const blockedSet = useMemo(() => {
+    if (!selectedUnit) return new Set<string>();
+    return new Set(blockedDates[selectedUnit.id] ?? []);
+  }, [selectedUnit, blockedDates]);
+
   function onPensionChange(value: string) {
     setPensionId(value);
     setUnitId("");
+    setCheckIn("");
+    setCheckOut("");
+    setRangeMessage("");
   }
+
+  function onUnitChange(value: string) {
+    setUnitId(value);
+    setCheckIn("");
+    setCheckOut("");
+    setRangeMessage("");
+    if (value) setCalendarMonth(today.slice(0, 7));
+  }
+
+  function onPickDate(date: string) {
+    if (!selectedUnit) return;
+    if (date < today) return;
+    if (blockedSet.has(date)) {
+      setRangeMessage("선택한 날짜는 예약 마감된 날입니다.");
+      return;
+    }
+    setRangeMessage("");
+
+    if (!checkIn || (checkIn && checkOut) || date <= checkIn) {
+      setCheckIn(date);
+      setCheckOut("");
+      return;
+    }
+
+    // 체크인 ~ 체크아웃 사이에 마감된 날이 있으면 선택할 수 없다.
+    let cursor = checkIn;
+    while (cursor < date) {
+      if (blockedSet.has(cursor)) {
+        setRangeMessage("선택한 기간에 예약 마감된 날이 있습니다. 다른 기간을 선택해 주세요.");
+        setCheckIn(date);
+        setCheckOut("");
+        return;
+      }
+      cursor = addDaysStr(cursor, 1);
+    }
+    setCheckOut(date);
+  }
+
+  const nights = checkIn && checkOut ? Math.round((Date.parse(checkOut) - Date.parse(checkIn)) / 86400000) : 0;
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -82,8 +171,8 @@ export default function InquiryForm({ pensions, defaultPensionSlug, defaultUnitI
       guestName: String(formData.get("guestName") ?? ""),
       phone: String(formData.get("phone") ?? ""),
       email: String(formData.get("email") ?? ""),
-      checkIn: String(formData.get("checkIn") ?? ""),
-      checkOut: String(formData.get("checkOut") ?? ""),
+      checkIn: checkIn || String(formData.get("checkIn") ?? ""),
+      checkOut: checkOut || String(formData.get("checkOut") ?? ""),
       guests: String(formData.get("guests") ?? ""),
       message: String(formData.get("message") ?? ""),
       consent: formData.get("consent") === "on",
@@ -122,6 +211,9 @@ export default function InquiryForm({ pensions, defaultPensionSlug, defaultUnitI
       form.reset();
       setUnitId("");
       setPensionId("");
+      setCheckIn("");
+      setCheckOut("");
+      setRangeMessage("");
     } catch {
       setState({ kind: "error", message: "네트워크 오류로 접수하지 못했습니다. 잠시 후 다시 시도해 주세요." });
     } finally {
@@ -155,6 +247,10 @@ export default function InquiryForm({ pensions, defaultPensionSlug, defaultUnitI
     );
   }
 
+  const cells = monthCells(calendarMonth);
+  const [calYear, calMonth] = calendarMonth.split("-");
+  const todayMonth = today.slice(0, 7);
+
   return (
     <form onSubmit={onSubmit} className="card p-6 sm:p-8" noValidate={false}>
       <div className="grid gap-4 sm:grid-cols-2">
@@ -186,7 +282,7 @@ export default function InquiryForm({ pensions, defaultPensionSlug, defaultUnitI
             id="unitId"
             name="unitId"
             value={unitId}
-            onChange={(event) => setUnitId(event.target.value)}
+            onChange={(event) => onUnitChange(event.target.value)}
             className="field disabled:bg-cream-100 disabled:text-forest-400"
             disabled={units.length === 0}
           >
@@ -206,6 +302,119 @@ export default function InquiryForm({ pensions, defaultPensionSlug, defaultUnitI
             </p>
           )}
         </div>
+
+        {selectedUnit ? (
+          <div className="sm:col-span-2 rounded-2xl border border-cream-200 bg-cream-50/60 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <p className="text-[13px] font-semibold text-forest-700">예약 가능 달력</p>
+                <p className="mt-0.5 text-[11px] text-forest-400">
+                  날짜를 누르면 체크인 → 체크아웃이 선택됩니다. 회색·취소선 날짜는 예약 마감입니다.
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setCalendarMonth(shiftMonth(calendarMonth, -1))}
+                  disabled={calendarMonth <= todayMonth}
+                  className="rounded-lg border border-cream-300 bg-white px-2.5 py-1 text-[12px] font-semibold text-forest-600 disabled:opacity-30"
+                  aria-label="이전 달"
+                >
+                  ←
+                </button>
+                <span className="min-w-[92px] text-center text-[13px] font-semibold text-forest-800">
+                  {calYear}년 {Number(calMonth)}월
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setCalendarMonth(shiftMonth(calendarMonth, 1))}
+                  className="rounded-lg border border-cream-300 bg-white px-2.5 py-1 text-[12px] font-semibold text-forest-600"
+                  aria-label="다음 달"
+                >
+                  →
+                </button>
+              </div>
+            </div>
+
+            <div className="mt-3 grid grid-cols-7 gap-1">
+              {WEEKDAYS.map((day, idx) => (
+                <div
+                  key={day}
+                  className={`py-1 text-center text-[11px] font-semibold ${
+                    idx === 0 ? "text-rose-500" : idx === 6 ? "text-sky-600" : "text-forest-500"
+                  }`}
+                >
+                  {day}
+                </div>
+              ))}
+              {cells.map((date, idx) => {
+                if (!date) return <div key={`blank-${idx}`} className="h-10 rounded-lg" />;
+                const isPast = date < today;
+                const isBlocked = blockedSet.has(date);
+                const isStart = date === checkIn;
+                const isEnd = date === checkOut;
+                const inRange = Boolean(checkIn && checkOut && date > checkIn && date < checkOut);
+                const isSelected = isStart || isEnd || inRange;
+                const dayNumber = Number(date.slice(8, 10));
+                return (
+                  <button
+                    key={date}
+                    type="button"
+                    onClick={() => onPickDate(date)}
+                    disabled={isPast || isBlocked}
+                    aria-label={`${date}${isBlocked ? " 예약 마감" : ""}`}
+                    className={`flex h-10 flex-col items-center justify-center rounded-lg text-[12px] transition ${
+                      isSelected
+                        ? "bg-forest-700 font-semibold text-cream-50"
+                        : isBlocked
+                          ? "cursor-not-allowed bg-stone-200/70 text-stone-400 line-through"
+                          : isPast
+                            ? "cursor-default text-forest-300"
+                            : "bg-white text-forest-700 ring-1 ring-cream-200 hover:bg-forest-50"
+                    } ${date === today && !isSelected ? "outline outline-1 outline-clay-400" : ""}`}
+                  >
+                    <span>{dayNumber}</span>
+                    {isBlocked && <span className="text-[9px] leading-none">마감</span>}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[11px] text-forest-500">
+              <span className="inline-flex items-center gap-1.5">
+                <span className="inline-block h-2.5 w-2.5 rounded bg-stone-300" /> 마감 (자체 예약 · 에어비앤비 · 네이버 예약)
+              </span>
+              <span>
+                {checkIn ? (
+                  <>
+                    선택: <strong className="font-semibold text-forest-700">{checkIn}</strong>
+                    {checkOut ? ` ~ ${checkOut} (${nights}박)` : " ~ 체크아웃 선택"}
+                  </>
+                ) : (
+                  "체크인 날짜를 선택해 주세요"
+                )}
+              </span>
+            </div>
+            {rangeMessage && <p className="mt-2 text-[12px] font-medium text-clay-600">{rangeMessage}</p>}
+            {(checkIn || checkOut) && (
+              <button
+                type="button"
+                onClick={() => {
+                  setCheckIn("");
+                  setCheckOut("");
+                  setRangeMessage("");
+                }}
+                className="mt-2 text-[11px] font-medium text-forest-400 underline"
+              >
+                날짜 선택 지우기
+              </button>
+            )}
+          </div>
+        ) : (
+          <div className="sm:col-span-2 rounded-xl bg-cream-100/70 px-4 py-3 text-[12px] text-forest-500">
+            숙소와 옵션을 선택하면 예약 마감 날짜(자체 예약 · 에어비앤비 · 네이버 예약)가 표시된 달력으로 날짜를 고를 수 있습니다.
+          </div>
+        )}
 
         <div>
           <label className="label" htmlFor="guestName">
@@ -241,14 +450,37 @@ export default function InquiryForm({ pensions, defaultPensionSlug, defaultUnitI
           <label className="label" htmlFor="checkIn">
             체크인
           </label>
-          <input id="checkIn" name="checkIn" type="date" min={today} className="field" />
+          <input
+            id="checkIn"
+            name="checkIn"
+            type="date"
+            min={today}
+            value={checkIn}
+            onChange={(event) => {
+              setCheckIn(event.target.value);
+              setCheckOut("");
+              setRangeMessage("");
+            }}
+            className="field"
+          />
         </div>
 
         <div>
           <label className="label" htmlFor="checkOut">
             체크아웃
           </label>
-          <input id="checkOut" name="checkOut" type="date" min={today} className="field" />
+          <input
+            id="checkOut"
+            name="checkOut"
+            type="date"
+            min={checkIn || today}
+            value={checkOut}
+            onChange={(event) => {
+              setCheckOut(event.target.value);
+              setRangeMessage("");
+            }}
+            className="field"
+          />
         </div>
 
         <div>

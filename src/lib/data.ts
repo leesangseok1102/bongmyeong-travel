@@ -193,13 +193,26 @@ export async function getChannelStats(sinceDays = 30): Promise<ChannelStat[]> {
     .sort((a, b) => b.inquiries - a.inquiries || b.visits - a.visits);
 }
 
+export type RevenueChannelKey = "direct" | "airbnb" | "naver" | "other";
+export type ChannelRevenue = { bookings: number; sales: number; commission: number };
+
 export type RevenueRow = {
   pension: Pension;
   bookings: number;
   grossSales: number;
   commissionRate: number;
   commissionAmount: number;
+  channels: Record<RevenueChannelKey, ChannelRevenue>;
 };
+
+function emptyChannels(): Record<RevenueChannelKey, ChannelRevenue> {
+  return {
+    direct: { bookings: 0, sales: 0, commission: 0 },
+    airbnb: { bookings: 0, sales: 0, commission: 0 },
+    naver: { bookings: 0, sales: 0, commission: 0 },
+    other: { bookings: 0, sales: 0, commission: 0 },
+  };
+}
 
 export async function getRevenueSummary(month: string): Promise<RevenueRow[]> {
   const pensions = await getAllPensions();
@@ -209,6 +222,7 @@ export async function getRevenueSummary(month: string): Promise<RevenueRow[]> {
     grossSales: 0,
     commissionRate: Number(pension.commission_rate ?? 0),
     commissionAmount: 0,
+    channels: emptyChannels(),
   }));
 
   const start = `${month}-01`;
@@ -216,6 +230,7 @@ export async function getRevenueSummary(month: string): Promise<RevenueRow[]> {
   const nextMonth = new Date(Date.UTC(year, monthNumber, 1)).toISOString().slice(0, 10);
 
   try {
+    // 자체 예약(홈페이지 문의) — 기존 기준: 접수월(created_at) 기준
     const { data, error } = await db()
       .from("inquiries")
       .select("pension_id, quoted_amount, status, check_in, created_at")
@@ -229,15 +244,44 @@ export async function getRevenueSummary(month: string): Promise<RevenueRow[]> {
       const row = raw as { pension_id: string | null; quoted_amount: number | null };
       const target = rows.find((item) => item.pension.id === row.pension_id);
       if (!target) continue;
-      target.bookings += 1;
-      target.grossSales += Number(row.quoted_amount ?? 0);
+      target.channels.direct.bookings += 1;
+      target.channels.direct.sales += Number(row.quoted_amount ?? 0);
     }
 
-    for (const row of rows) {
-      row.commissionAmount = Math.round((row.grossSales * row.commissionRate) / 100);
+    // 외부 채널(에어비앤비 iCal · 네이버 예약 · 기타) — 체크인월 기준
+    try {
+      const { data: blockData, error: blockError } = await db()
+        .from("external_blocks")
+        .select("pension_id, source, amount, check_in")
+        .eq("status", "active")
+        .in("source", ["airbnb", "naver", "other"])
+        .gte("check_in", start)
+        .lt("check_in", nextMonth);
+      if (blockError) throw blockError;
+
+      for (const raw of blockData ?? []) {
+        const row = raw as { pension_id: string | null; source: string; amount: number | null; check_in: string };
+        const target = rows.find((item) => item.pension.id === row.pension_id);
+        if (!target) continue;
+        const key: RevenueChannelKey = row.source === "airbnb" ? "airbnb" : row.source === "naver" ? "naver" : "other";
+        target.channels[key].bookings += 1;
+        target.channels[key].sales += Number(row.amount ?? 0);
+      }
+    } catch (blockError) {
+      console.error("[data] getRevenueSummary 외부 예약 집계 실패", blockError);
     }
   } catch (error) {
     console.error("[data] getRevenueSummary 실패", error);
+  }
+
+  for (const row of rows) {
+    const keys: RevenueChannelKey[] = ["direct", "airbnb", "naver", "other"];
+    for (const key of keys) {
+      row.channels[key].commission = Math.round((row.channels[key].sales * row.commissionRate) / 100);
+    }
+    row.bookings = keys.reduce((sum, key) => sum + row.channels[key].bookings, 0);
+    row.grossSales = keys.reduce((sum, key) => sum + row.channels[key].sales, 0);
+    row.commissionAmount = Math.round((row.grossSales * row.commissionRate) / 100);
   }
 
   return rows;

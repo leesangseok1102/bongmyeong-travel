@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import { getAllPensions } from "@/lib/data";
-import { formatKrw } from "@/lib/format";
-import { hideUnit, savePension, saveUnit } from "@/app/admin/actions";
+import { formatDateTime, formatKrw } from "@/lib/format";
+import { hideUnit, savePension, saveUnit, syncIcalAction } from "@/app/admin/actions";
 import type { Pension, Unit } from "@/lib/types";
 import { STAY_TYPE_OPTIONS, UNIT_TYPE_LABELS } from "@/lib/stay";
+import { icalFeedUrl } from "@/lib/ota";
 
 export const dynamic = "force-dynamic";
 
@@ -82,6 +83,43 @@ function UnitFields({ pensionId, unit }: { pensionId: string; unit?: Unit }) {
         <label className="label">정렬</label>
         <input name="unitSortOrder" defaultValue={unit?.sort_order ?? 0} inputMode="numeric" className="field !py-2.5 text-[13px]" />
       </div>
+      <div className="sm:col-span-2 rounded-2xl border border-cream-200 bg-white/70 p-3.5">
+        <p className="text-[12px] font-semibold text-forest-700">OTA 연동 (에어비앤비 · 네이버 예약)</p>
+        <div className="mt-2 grid gap-3 sm:grid-cols-2">
+          <div className="sm:col-span-2">
+            <label className="label">에어비앤비 iCal 주소 (가져오기)</label>
+            <input
+              name="airbnbIcalUrl"
+              defaultValue={unit?.airbnb_ical_url ?? ""}
+              maxLength={500}
+              className="field !py-2.5 text-[12px]"
+              placeholder="https://www.airbnb.co.kr/calendar/ical/....ics?s=..."
+            />
+            <p className="mt-1 text-[11px] text-forest-400">에어비앤비 호스트 → 캘린더 → 다른 캘린더 내보내기 주소를 붙여넣습니다.</p>
+          </div>
+          <div className="sm:col-span-2">
+            <label className="label">기타 외부 iCal 주소 (선택)</label>
+            <input
+              name="otherIcalUrl"
+              defaultValue={unit?.other_ical_url ?? ""}
+              maxLength={500}
+              className="field !py-2.5 text-[12px]"
+              placeholder="https://.../calendar.ics"
+            />
+          </div>
+          <div className="sm:col-span-2">
+            <label className="label">네이버 예약 URL (선택 · 비우면 숙소 공통 URL)</label>
+            <input
+              name="naverBookingUrl"
+              defaultValue={unit?.naver_booking_url ?? ""}
+              maxLength={500}
+              className="field !py-2.5 text-[12px]"
+              placeholder="https://m.booking.naver.com/booking/..."
+            />
+            <p className="mt-1 text-[11px] text-forest-400">소비자 화면 버튼에 ?utm_source=naver_booking 이 자동으로 붙습니다.</p>
+          </div>
+        </div>
+      </div>
       <div className="sm:col-span-2 flex items-center gap-2">
         <button type="submit" className="rounded-xl bg-forest-700 px-4 py-2.5 text-[12px] font-semibold text-cream-50">
           {unit ? "옵션 저장" : "옵션 추가"}
@@ -93,6 +131,7 @@ function UnitFields({ pensionId, unit }: { pensionId: string; unit?: Unit }) {
 
 function UnitsSection({ pension }: { pension: Pension }) {
   const units = pension.units ?? [];
+  const redirectTo = "/admin/pensions";
 
   return (
     <div className="mt-6 rounded-2xl border border-cream-200 bg-white p-5">
@@ -115,6 +154,12 @@ function UnitsSection({ pension }: { pension: Pension }) {
                   {unit.status === "hidden" && (
                     <span className="rounded-full bg-stone-100 px-2 py-0.5 text-[11px] text-stone-500">숨김</span>
                   )}
+                  {(unit.airbnb_ical_url || unit.other_ical_url) && (
+                    <span className="rounded-full bg-rose-100 px-2 py-0.5 text-[11px] font-semibold text-rose-700">iCal 연동</span>
+                  )}
+                  {unit.naver_booking_url && (
+                    <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">네이버 예약</span>
+                  )}
                 </span>
                 <span className="text-[12px] text-forest-600">
                   {unit.base_price ? formatKrw(unit.base_price) : "상담"} {unit.weekend_price ? ` / 주말 ${formatKrw(unit.weekend_price)}` : ""}
@@ -124,6 +169,30 @@ function UnitsSection({ pension }: { pension: Pension }) {
                 <form action={saveUnit}>
                   <UnitFields pensionId={pension.id} unit={unit} />
                 </form>
+                <div className="mt-3 rounded-xl border border-cream-200 bg-white p-3.5">
+                  <p className="text-[12px] font-semibold text-forest-700">iCal 내보내기 피드 (에어비앤비로 보내기)</p>
+                  <p className="mt-1 break-all rounded-lg bg-cream-50 px-3 py-1.5 font-mono text-[11px] text-forest-600 ring-1 ring-cream-200">
+                    {icalFeedUrl(unit.id)}
+                  </p>
+                  <p className="mt-1.5 text-[11px] text-forest-400">
+                    자체 예약·네이버 예약·차단 날짜를 이 주소로 내보냅니다. 에어비앤비 호스트 달력의 ‘다른 캘린더 가져오기’에 붙여넣으세요.
+                  </p>
+                  {(unit.ical_synced_at || unit.ical_sync_result) && (
+                    <p className="mt-1.5 text-[11px] text-forest-500">
+                      최근 동기화 {unit.ical_synced_at ? formatDateTime(unit.ical_synced_at) : "-"}
+                      {unit.ical_sync_result ? ` · ${unit.ical_sync_result}` : ""}
+                    </p>
+                  )}
+                  {(unit.airbnb_ical_url || unit.other_ical_url) && (
+                    <form action={syncIcalAction} className="mt-2">
+                      <input type="hidden" name="unitId" value={unit.id} />
+                      <input type="hidden" name="redirectTo" value={redirectTo} />
+                      <button type="submit" className="rounded-lg bg-forest-700 px-3 py-1.5 text-[11px] font-semibold text-cream-50 hover:bg-forest-800">
+                        ↻ 지금 에어비앤비 iCal 동기화
+                      </button>
+                    </form>
+                  )}
+                </div>
                 {unit.status === "active" && (
                   <form action={hideUnit} className="mt-2">
                     <input type="hidden" name="id" value={unit.id} />
@@ -234,6 +303,17 @@ function PensionFields({ pension }: { pension?: Pension }) {
         <input name="contactPhone" defaultValue={pension?.contact_phone ?? ""} maxLength={40} className="field !py-2.5 text-[13px]" placeholder="비우면 홈페이지 폼 안내" />
       </div>
       <div>
+        <label className="label">네이버 예약 URL (숙소 공통 · 선택)</label>
+        <input
+          name="naverBookingUrl"
+          defaultValue={pension?.naver_booking_url ?? ""}
+          maxLength={500}
+          className="field !py-2.5 text-[13px]"
+          placeholder="https://m.booking.naver.com/booking/..."
+        />
+        <p className="mt-1 text-[11px] text-forest-400">옵션에 따로 입력하지 않으면 이 주소를 씁니다. 소비자 화면에 UTM이 자동으로 붙습니다.</p>
+      </div>
+      <div>
         <label className="label">정렬 순서</label>
         <input name="sortOrder" defaultValue={pension?.sort_order ?? 0} inputMode="numeric" className="field !py-2.5 text-[13px]" />
       </div>
@@ -263,7 +343,7 @@ function PensionFields({ pension }: { pension?: Pension }) {
 export default async function AdminPensionsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ saved?: string; unitSaved?: string; error?: string }>;
+  searchParams: Promise<{ saved?: string; unitSaved?: string; error?: string; synced?: string; msg?: string; syncMsg?: string }>;
 }) {
   const [params, pensions] = await Promise.all([searchParams, getAllPensions()]);
   const published = pensions.filter((pension) => pension.status === "published").length;
@@ -287,9 +367,16 @@ export default async function AdminPensionsPage({
       {params.unitSaved && (
         <p className="rounded-2xl border border-emerald-200 bg-emerald-50 px-5 py-3.5 text-[13px] text-emerald-800">옵션이 저장되었습니다.</p>
       )}
+      {params.synced && (
+        <p className="rounded-2xl border border-emerald-200 bg-emerald-50 px-5 py-3.5 text-[13px] text-emerald-800">
+          {params.msg ?? params.syncMsg ?? "iCal 동기화를 마쳤습니다."}
+        </p>
+      )}
       {params.error && (
         <p className="rounded-2xl border border-red-200 bg-red-50 px-5 py-3.5 text-[13px] text-red-700">
-          저장하지 못했습니다. 이름·슬러그(영문 소문자·숫자·-)를 확인해 주세요.
+          {params.error === "url"
+            ? "연동 URL 형식이 올바르지 않습니다. http:// 또는 https://로 시작하는 주소를 입력해 주세요."
+            : "저장하지 못했습니다. 이름·슬러그(영문 소문자·숫자·-)를 확인해 주세요."}
         </p>
       )}
 
