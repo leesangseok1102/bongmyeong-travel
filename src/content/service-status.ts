@@ -56,7 +56,7 @@ export const SERVICE_STATUS: ServiceStatusRow[] = [
   {
     label: "숙소 사진·후기",
     state: "planned",
-    detail: "실제 사진을 확보한 뒤 공개합니다. 지금은 일러스트로 안내합니다.",
+    detail: "지금은 공개 자료를 쓴 참고 이미지만 있습니다. 실제 촬영본과 후기는 확보한 뒤 공개합니다.",
   },
   {
     label: "에어비앤비 자동 동기화",

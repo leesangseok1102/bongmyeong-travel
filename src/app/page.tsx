@@ -1,6 +1,5 @@
 import Link from "next/link";
 import SiteHeader from "@/components/site-header";
-import LandscapeBackdrop from "@/components/landscape-backdrop";
 import PensionGrid from "@/components/pension-grid";
 import InquiryForm from "@/components/inquiry-form";
 import QuickSearch from "@/components/quick-search";
@@ -11,6 +10,7 @@ import { activeUnits } from "@/lib/stay";
 import { getBlockedDateMap } from "@/lib/availability";
 import { addDays } from "@/lib/ical";
 import { todayInSeoul } from "@/lib/format";
+import { REFERENCE_CAPTION, primaryStayImage } from "@/content/stay-images";
 
 // 5분 캐시(ISR). 관리자 화면·문의 API는 종전대로 매 요청 최신값을 쓴다.
 export const revalidate = 300;
@@ -70,6 +70,7 @@ export default async function HomePage() {
     })),
   }));
   const totalUnits = options.reduce((sum, pension) => sum + pension.units.length, 0);
+  const heroImage = primaryStayImage(flagship?.slug);
 
   // 소비자 예약 달력에 표시할 마감 날짜(자체 확정 예약 + 에어비앤비 iCal + 네이버 예약 + 차단)
   // 60일만 읽는다. 150일치는 Supabase 응답이 느려져 첫 화면이 늦어진다.
@@ -88,7 +89,10 @@ export default async function HomePage() {
       <main>
         {/* Hero */}
         <section className="relative isolate overflow-hidden pb-16 pt-20 sm:pb-24 sm:pt-28">
-          <LandscapeBackdrop />
+          <div className="absolute inset-0 -z-10">
+            {heroImage && <img src={heroImage.src} alt="" className="h-full w-full object-cover" aria-hidden="true" />}
+            <div className="absolute inset-0 bg-gradient-to-r from-forest-900/95 via-forest-900/85 to-forest-900/45" />
+          </div>
           <div className="wrap relative">
             <div className="max-w-2xl animate-fade-up">
               <p className="inline-flex items-center gap-2 rounded-full border border-cream-100/25 bg-white/5 px-4 py-1.5 text-[11px] font-medium tracking-[0.16em] text-cream-100/90 backdrop-blur">
@@ -121,6 +125,8 @@ export default async function HomePage() {
 
               <QuickSearch />
             </div>
+
+            {heroImage && <p className="mt-4 text-[10px] text-cream-100/50">{REFERENCE_CAPTION}</p>}
 
             <dl className="mt-14 grid grid-cols-2 gap-x-4 gap-y-6 border-t border-cream-100/15 pt-8 sm:mt-20 sm:grid-cols-4">
               {STATS.map((stat) => (
