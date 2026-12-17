@@ -20,9 +20,12 @@ export default function SpeakButton({ text, label = "답변 듣기", className =
   const [speaking, setSpeaking] = useState(false);
   const [notice, setNotice] = useState("");
   const textRef = useRef(text);
+  // 사용자가 직접 멈춘 경우에는 ‘읽기 오류’ 안내를 띄우지 않는다.
+  const stopRequestedRef = useRef(false);
   textRef.current = text;
 
   const stop = useCallback(() => {
+    stopRequestedRef.current = true;
     if (isSpeechSynthesisSupported()) window.speechSynthesis.cancel();
     setSpeaking(false);
   }, []);
@@ -58,6 +61,7 @@ export default function SpeakButton({ text, label = "답변 듣기", className =
     const synth = window.speechSynthesis;
     synth.cancel();
     setNotice("");
+    stopRequestedRef.current = false;
 
     const chunks = splitForSpeech(clean);
     if (chunks.length === 0) {
@@ -70,6 +74,10 @@ export default function SpeakButton({ text, label = "답변 듣기", className =
       let index = 0;
 
       const speakNext = () => {
+        if (stopRequestedRef.current) {
+          setSpeaking(false);
+          return;
+        }
         if (index >= chunks.length) {
           setSpeaking(false);
           return;
@@ -80,11 +88,14 @@ export default function SpeakButton({ text, label = "답변 듣기", className =
         utterance.rate = 0.95;
         utterance.pitch = 1;
         utterance.onend = () => {
+          if (stopRequestedRef.current) return;
           index += 1;
           speakNext();
         };
-        utterance.onerror = () => {
+        utterance.onerror = (event) => {
+          const reason = (event as SpeechSynthesisErrorEvent)?.error ?? "";
           setSpeaking(false);
+          if (stopRequestedRef.current || reason === "interrupted" || reason === "canceled") return;
           setNotice("읽는 중 문제가 생겼습니다. 다시 눌러 주세요.");
         };
         synth.speak(utterance);

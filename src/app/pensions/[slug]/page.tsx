@@ -283,6 +283,9 @@ export default async function PensionDetailPage({ params }: Props) {
               <Link href={`/?pension=${pension.slug}#inquiry`} className="btn-primary mt-6 w-full">
                 숙박 문의하기
               </Link>
+              <p className="mt-2 text-center text-[11px] leading-relaxed text-forest-400">
+                문의 폼에서 🎤 말로 문의하기를 누르면 말로 남길 수 있습니다.
+              </p>
               {pension.naver_booking_url && (
                 <a
                   href={addNaverUtm(pension.naver_booking_url)}
