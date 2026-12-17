@@ -6,7 +6,7 @@
     python3 scripts/make-brand-assets.py
 
 결과물:
-    src/app/opengraph-image.png  1200x630 (카톡·SNS 공유 미리보기)
+    src/app/opengraph-image.jpg  1200x630 (카톡·SNS 공유 미리보기)
     src/app/icon.png              512x512 (파비콘)
     src/app/apple-icon.png        180x180 (홈화면 추가 아이콘)
 """
@@ -71,6 +71,44 @@ def draw_house(draw: ImageDraw.ImageDraw, x: float, y: float, size: float, color
 
 
 def make_og() -> Image.Image:
+    """마을 사진(public/images/stays)이 있으면 사진 위에 제목을 얹고, 없으면 일러스트를 쓴다."""
+    photo = ROOT / "public" / "images" / "stays" / "goradei-1.jpg"
+    width, height = 1200, 630
+    if photo.exists():
+        base = Image.open(photo).convert("RGB")
+        # 1200x630 으로 크롭
+        ratio = max(width / base.width, height / base.height)
+        base = base.resize((round(base.width * ratio), round(base.height * ratio)), Image.LANCZOS)
+        left = (base.width - width) // 2
+        top = (base.height - height) // 2
+        base = base.crop((left, top, left + width, top + height)).convert("RGBA")
+
+        # 왼쪽·아래를 어둡게 해 글자가 읽히게 한다
+        shade = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+        sdraw = ImageDraw.Draw(shade)
+        for x in range(width):
+            alpha = int(200 * max(0.0, 1 - x / (width * 0.78)))
+            sdraw.line([(x, 0), (x, height)], fill=(12, 20, 16, alpha))
+        base = Image.alpha_composite(base, shade)
+
+        draw = ImageDraw.Draw(base)
+        draw.rectangle((80, 96, 88, 300), fill=CLAY + (255,))
+        title_font = ImageFont.truetype(SERIF, 104)
+        sub_font = ImageFont.truetype(SANS, 34)
+        tag_font = ImageFont.truetype(SANS, 24)
+        draw.text((116, 92), "봉명리 여행", font=title_font, fill=CREAM)
+        draw.text((120, 232), "강원 횡성 청일면 봉명리 · 해발 350m 산촌 마을", font=sub_font, fill=(242, 233, 218, 235))
+        draw.text((120, 288), "마당 있는 마을 숙소 · 캠핑 · 글램핑", font=sub_font, fill=(242, 233, 218, 200))
+        draw.text((80, 566), "BONGMYEONG · HOENGSEONG", font=tag_font, fill=CREAM)
+        note = "참고 사진 · 정식 오픈 시 실사 교체"
+        note_width = draw.textlength(note, font=tag_font)
+        draw.text((width - 80 - note_width, 566), note, font=tag_font, fill=(242, 233, 218, 210))
+        return base.convert("RGB")
+
+    return make_og_illustration()
+
+
+def make_og_illustration() -> Image.Image:
     width, height = 1200, 630
     base = gradient(width, height, FOREST_TOP, FOREST_BOTTOM).convert("RGBA")
 
@@ -129,10 +167,10 @@ def make_icon(size: int) -> Image.Image:
 
 def main() -> None:
     og = make_og()
-    og.save(APP / "opengraph-image.png", optimize=True)
+    og.save(APP / "opengraph-image.jpg", quality=86, optimize=True, progressive=True)
     make_icon(512).save(APP / "icon.png", optimize=True)
     make_icon(180).save(APP / "apple-icon.png", optimize=True)
-    for name in ("opengraph-image.png", "icon.png", "apple-icon.png"):
+    for name in ("opengraph-image.jpg", "icon.png", "apple-icon.png"):
         print(name, (APP / name).stat().st_size, "bytes")
 
 

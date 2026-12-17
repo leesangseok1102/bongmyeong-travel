@@ -9,6 +9,7 @@ import { activeUnits, priceFrom, stageLabel, stayTypeLabel, UNIT_TYPE_LABELS } f
 import { getBlockedDateMap } from "@/lib/availability";
 import { addDays } from "@/lib/ical";
 import { addNaverUtm, siteUrl } from "@/lib/ota";
+import { REFERENCE_CAPTION, REFERENCE_CREDIT, stayImages } from "@/content/stay-images";
 
 // 5분 캐시(ISR). 관리자 저장·동기화는 별도 화면에서 즉시 확인한다.
 export const revalidate = 300;
@@ -42,6 +43,7 @@ export default async function PensionDetailPage({ params }: Props) {
   const paragraphs = (pension.description ?? pension.summary ?? "").split(/\n{2,}/).filter(Boolean);
   const from = priceFrom(pension);
   const isDemo = pension.stage !== "open";
+  const images = stayImages(pension.slug);
   const shareUrl = `${siteUrl()}/pensions/${slug}?utm_source=kakao&utm_medium=share&utm_campaign=${slug}`;
 
   // 옵션별 마감 날짜(자체 예약 + 에어비앤비 iCal + 네이버 예약 + 차단) — 향후 90일
@@ -104,6 +106,29 @@ export default async function PensionDetailPage({ params }: Props) {
 
         <section className="wrap -mt-8 grid gap-8 lg:grid-cols-[1.2fr_0.8fr]">
           <div className="space-y-8">
+            {images.length > 0 && (
+              <div className="card overflow-hidden p-2">
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                  {images.slice(0, 3).map((image, index) => (
+                    <img
+                      key={image.src}
+                      src={image.src}
+                      alt={image.alt}
+                      width={940}
+                      height={529}
+                      loading={index === 0 ? "eager" : "lazy"}
+                      className={`w-full rounded-2xl object-cover ${
+                        index === 0 ? "col-span-2 h-48 sm:col-span-1 sm:h-44" : "h-28 sm:h-44"
+                      }`}
+                    />
+                  ))}
+                </div>
+                <p className="px-2 pb-1 pt-2 text-[11px] text-forest-400">
+                  {REFERENCE_CAPTION} · {REFERENCE_CREDIT}
+                </p>
+              </div>
+            )}
+
             <div className="card p-7 sm:p-9">
               <h2 className="font-serif text-xl font-bold text-forest-800">숙소 소개</h2>
               <div className="mt-4 space-y-4 text-[15px] leading-relaxed text-forest-600">

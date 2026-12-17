@@ -6,6 +6,7 @@ import { formatKrw } from "@/lib/format";
 import { activeUnits, priceFrom, stageLabel, stayTypeLabel } from "@/lib/stay";
 import { addNaverUtm } from "@/lib/ota";
 import { emitInquiryTarget } from "@/lib/stay-search";
+import { REFERENCE_CAPTION, primaryStayImage } from "@/content/stay-images";
 
 const STAGE_STYLES: Record<string, string> = {
   open: "bg-cream-50/15 text-cream-100",
@@ -18,10 +19,21 @@ export default function PensionCard({ pension, rangeClosed = false }: { pension:
   const price = priceFrom(pension);
   const typeLabel = stayTypeLabel(pension.stay_type);
   const stage = pension.stage ?? "open";
+  const image = primaryStayImage(pension.slug);
 
   return (
     <article className="group flex h-full flex-col overflow-hidden rounded-3xl border border-cream-200 bg-white shadow-card transition hover:-translate-y-1 hover:shadow-soft">
-      <div className="relative h-40 overflow-hidden bg-forest-800">
+      <div className="relative h-44 overflow-hidden bg-forest-800">
+        {image ? (
+          <img
+            src={image.src}
+            alt={image.alt}
+            width={940}
+            height={529}
+            loading="lazy"
+            className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]"
+          />
+        ) : (
         <svg viewBox="0 0 400 160" className="h-full w-full" preserveAspectRatio="none" aria-hidden="true">
           <defs>
             <linearGradient id={`pc-${pension.id}`} x1="0" y1="0" x2="0" y2="1">
@@ -45,7 +57,13 @@ export default function PensionCard({ pension, rangeClosed = false }: { pension:
           )}
           <path d="M0 140 L70 122 L140 140 L210 120 L280 142 L350 124 L400 140 L400 160 L0 160 Z" fill="#1c2b22" />
         </svg>
+        )}
         <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/35 to-transparent" />
+        {image && (
+          <span className="absolute bottom-2 right-2 rounded-full bg-black/45 px-2 py-0.5 text-[10px] font-medium text-white backdrop-blur">
+            {REFERENCE_CAPTION}
+          </span>
+        )}
         <div className="absolute left-4 top-4 flex flex-wrap gap-1.5">
           <span className="rounded-full bg-white/15 px-2.5 py-1 text-[11px] font-semibold text-cream-50 backdrop-blur">
             {typeLabel}

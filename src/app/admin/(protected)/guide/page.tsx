@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import GuideTabs from "@/components/admin/guide-tabs";
+import MarketingScenarios from "@/components/marketing-scenarios";
 import { STATUS_UPDATED_AT } from "@/content/service-status";
+import { siteUrl } from "@/lib/ota";
 
 export const metadata: Metadata = {
   title: "업데이트 공지 · 사용 안내",
@@ -43,6 +45,15 @@ export default function AdminGuidePage() {
       </div>
 
       <GuideTabs />
+
+      <div className="rounded-2xl border border-cream-200 bg-cream-50 px-5 py-4 text-[12px] leading-relaxed text-forest-600">
+        <strong className="font-semibold text-forest-800">숙소 사진</strong>은 지금 공개 자료를 쓴 참고 이미지입니다(사진마다 ‘참고
+        이미지 · 정식 오픈 시 실사 교체’ 표시). 실제 촬영본이 나오면 `public/images/stays/`의 파일과
+        `src/content/stay-images.ts`만 바꾸면 홈·상세·파트너 화면에 같이 반영됩니다. 출처는
+        `public/images/stays/README.md`에 정리해 두었습니다.
+      </div>
+
+      <MarketingScenarios baseUrl={siteUrl()} compact />
     </div>
   );
 }

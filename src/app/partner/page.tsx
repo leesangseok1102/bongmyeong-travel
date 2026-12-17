@@ -3,6 +3,9 @@ import type { Metadata } from "next";
 import LandscapeBackdrop from "@/components/landscape-backdrop";
 import PartnerInquiryForm from "@/components/partner-inquiry-form";
 import CopyButton from "@/components/copy-button";
+import MarketingScenarios from "@/components/marketing-scenarios";
+import { REFERENCE_CAPTION, REFERENCE_CREDIT, stayImages } from "@/content/stay-images";
+import { siteUrl } from "@/lib/ota";
 
 export const metadata: Metadata = {
   title: "파트너 안내 | 펜션·주택 운영 위탁",
@@ -229,6 +232,8 @@ const OWNER_MESSAGE = `안녕하세요, 봉명리 여행입니다.
 
 
 export default function PartnerPage() {
+  const villagePhotos = stayImages("goradei");
+
   return (
     <div className="bg-cream-50">
       <header className="sticky top-0 z-50 border-b border-cream-200/80 bg-cream-50/90 backdrop-blur-md">
@@ -306,8 +311,28 @@ export default function PartnerPage() {
           </div>
         </section>
 
+        {/* 현장 사진 */}
+        <section className="wrap pb-4">
+          <div className="grid gap-3 sm:grid-cols-3">
+            {villagePhotos.map((photo) => (
+              <img
+                key={photo.src}
+                src={photo.src}
+                alt={photo.alt}
+                width={940}
+                height={529}
+                loading="lazy"
+                className="h-36 w-full rounded-2xl object-cover sm:h-44"
+              />
+            ))}
+          </div>
+          <p className="mt-2 text-[11px] text-forest-400">
+            봉명리 현장 · {REFERENCE_CAPTION} · {REFERENCE_CREDIT}
+          </p>
+        </section>
+
         {/* 대상 */}
-        <section className="wrap -mt-6 pb-20">
+        <section className="wrap pb-20">
           <div className="grid gap-5 md:grid-cols-2">
             {TARGETS.map((target) => (
               <div key={target.title} className="card p-7">
@@ -601,6 +626,13 @@ export default function PartnerPage() {
                 </details>
               ))}
             </div>
+          </div>
+        </section>
+
+        {/* SNS 마케팅 시나리오 예시 */}
+        <section className="bg-cream-100/60 py-20">
+          <div className="wrap">
+            <MarketingScenarios baseUrl={siteUrl()} />
           </div>
         </section>
 
