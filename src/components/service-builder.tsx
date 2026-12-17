@@ -129,7 +129,7 @@ export default function ServiceBuilder() {
   const cctvTotal = cctv?.total ?? Number(TOTAL_LABEL.replace(/,/g, ""));
 
   return (
-    <div className="mt-8 grid gap-5 lg:grid-cols-[1.45fr_0.55fr] lg:items-start">
+    <div className="mt-8 grid gap-5 lg:grid-cols-[1.35fr_0.65fr] lg:items-start">
       <div className="space-y-2.5">
         {ITEMS.map((item) => (
           <label
@@ -231,11 +231,11 @@ export default function ServiceBuilder() {
           </p>
 
           {lines.length ? (
-            <dl className="mt-4 space-y-2 border-t border-cream-200 pt-4 text-[12.5px]">
+            <dl className="mt-4 space-y-2.5 border-t border-cream-200 pt-4 text-[12.5px]">
               {lines.map((line) => (
-                <div key={line.label} className="flex justify-between gap-3">
-                  <dt className="min-w-0 text-forest-600">{line.label}</dt>
-                  <dd className="shrink-0 text-right font-semibold text-forest-800">{line.value}</dd>
+                <div key={line.label}>
+                  <dt className="text-[11.5px] text-forest-500">{line.label}</dt>
+                  <dd className="mt-0.5 font-semibold leading-snug text-forest-800">{line.value}</dd>
                 </div>
               ))}
             </dl>
