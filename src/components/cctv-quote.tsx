@@ -63,8 +63,11 @@ export default function CctvQuote({ onChange }: { onChange?: (totals: CctvTotals
   const activePreset: CctvPreset | undefined = PRESETS.find((p) => p.key === presetKey);
 
   // 기본 패키지(SD·4·8채널)는 고정 견적이 있으니 그것을 그대로 보여 준다. 직접 구성·16채널은 기준 단가로 계산한다.
-  const fixed = activePreset?.supply ? { supply: activePreset.supply, vat: activePreset.vat ?? Math.round(activePreset.supply * 0.1) } : null;
-  const quote = fixed ? { ...fixed, total: fixed.supply + fixed.vat } : { supply: calc.supply, vat: calc.vat, total: calc.total };
+  const fixed =
+    activePreset?.supply && activePreset.gross
+      ? { supply: activePreset.supply, total: activePreset.gross, vat: activePreset.gross - activePreset.supply }
+      : null;
+  const quote = fixed ?? { supply: calc.supply, total: calc.total, vat: calc.vat };
 
   useEffect(() => {
     onChange?.({
@@ -126,7 +129,7 @@ export default function CctvQuote({ onChange }: { onChange?: (totals: CctvTotals
           {activePreset?.supply ? (
             <p className="mt-2 rounded-xl bg-cream-100/80 px-3 py-2 text-[11px] leading-relaxed text-forest-600">
               이 구성은 <strong className="font-semibold text-forest-800">기본 패키지 고정 견적 {activePreset.price}</strong>(VAT 포함{" "}
-              {won(activePreset.vat ?? 0)}원)으로 드립니다. 오른쪽 금액이 그 견적입니다.
+              {won(activePreset.gross ?? 0)}원)으로 드립니다. 오른쪽 금액이 그 견적입니다.
             </p>
           ) : presetKey === "custom" ? (
             <p className="mt-2 text-[11px] text-clay-600">직접 설정한 구성입니다. 위 기본 패키지를 누르면 그 구성으로 돌아갑니다.</p>

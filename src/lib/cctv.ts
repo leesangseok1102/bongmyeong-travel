@@ -47,16 +47,17 @@ export type CctvPreset = {
   nOutPtz: number;
   storage: Storage;
   price: string;
-  /** 공급가(VAT 별도) 고정 견적. 직접 구성은 null */
+  /** 공급가(VAT 별도) 고정 견적. 직접 구성·범위 견적은 null */
   supply: number | null;
-  vat: number | null;
+  /** VAT 포함 합계 고정 견적 */
+  gross: number | null;
 };
 
 export const PRESETS: CctvPreset[] = [
-  { key: "ch4-sd", label: "4채널 SD형", sub: "실내 2 · 실외 2", nIn: 2, nOutFix: 2, nOutPtz: 0, storage: "sd", price: "849,900원", supply: 849900, vat: 934890 },
-  { key: "ch4", label: "4채널 기본", sub: "실내 2 · 실외 2", nIn: 2, nOutFix: 2, nOutPtz: 0, storage: "hdd", price: "999,900원", supply: 999900, vat: 1099890 },
-  { key: "ch8", label: "8채널 기본", sub: "실내 4 · 실외 4", nIn: 4, nOutFix: 4, nOutPtz: 0, storage: "hdd", price: "1,649,700원", supply: 1649700, vat: 1814670 },
-  { key: "ch16", label: "16채널 기본", sub: "실내 8 · 실외 8", nIn: 8, nOutFix: 8, nOutPtz: 0, storage: "hdd", price: "약 295만~305만 원", supply: null, vat: null },
+  { key: "ch4-sd", label: "4채널 SD형", sub: "실내 2 · 실외 2", nIn: 2, nOutFix: 2, nOutPtz: 0, storage: "sd", price: "849,900원", supply: 849900, gross: 934890 },
+  { key: "ch4", label: "4채널 기본", sub: "실내 2 · 실외 2", nIn: 2, nOutFix: 2, nOutPtz: 0, storage: "hdd", price: "999,900원", supply: 999900, gross: 1099890 },
+  { key: "ch8", label: "8채널 기본", sub: "실내 4 · 실외 4", nIn: 4, nOutFix: 4, nOutPtz: 0, storage: "hdd", price: "1,649,700원", supply: 1649700, gross: 1814670 },
+  { key: "ch16", label: "16채널 기본", sub: "실내 8 · 실외 8", nIn: 8, nOutFix: 8, nOutPtz: 0, storage: "hdd", price: "약 295만~305만 원", supply: null, gross: null },
 ];
 
 export const CCTV_PACKAGES = [
@@ -66,7 +67,7 @@ export const CCTV_PACKAGES = [
     config: "실내 C440 2대 · 실외 C340 2대",
     storage: "MicroSD 32GB × 4 (녹화기·HDD·공유기 제외)",
     price: "849,900원",
-    vat: "934,890원",
+    gross: "934,890원",
     note: "가장 경제적인 구성",
   },
   {
@@ -75,7 +76,7 @@ export const CCTV_PACKAGES = [
     config: "실내 C440 2대 · 실외 C340 2대",
     storage: "NVR 4채널 + HDD 1TB",
     price: "999,900원",
-    vat: "1,099,890원",
+    gross: "1,099,890원",
     note: "주택·소형 펜션 한 동",
   },
   {
@@ -84,7 +85,7 @@ export const CCTV_PACKAGES = [
     config: "실내 C440 4대 · 실외 C340 4대",
     storage: "NVR 8채널 + HDD 1TB",
     price: "1,649,700원",
-    vat: "1,814,670원",
+    gross: "1,814,670원",
     note: "건물 여러 동·주차장 포함",
   },
   {
@@ -93,7 +94,7 @@ export const CCTV_PACKAGES = [
     config: "실내 C440 8대 · 실외 C340 8대",
     storage: "NVR 16채널 + HDD 2TB",
     price: "약 295만~305만 원",
-    vat: "약 324만~336만 원",
+    gross: "약 324만~336만 원",
     note: "마을 단위·큰 사업장",
   },
 ];

@@ -189,7 +189,7 @@ export default function ServiceBuilder() {
                   <p className="mt-2 text-[12px] leading-relaxed text-forest-600">{pack.config}</p>
                   <p className="mt-1 text-[11.5px] leading-relaxed text-forest-400">{pack.storage}</p>
                   <p className="mt-3 font-serif text-lg text-clay-600">{pack.price}</p>
-                  <p className="mt-0.5 text-[11px] text-forest-500">VAT 포함 {pack.vat}</p>
+                  <p className="mt-0.5 text-[11px] text-forest-500">VAT 포함 {pack.gross}</p>
                   <p className="mt-auto pt-2 text-[11px] text-forest-400">{pack.note}</p>
                 </article>
               ))}
