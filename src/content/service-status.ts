@@ -5,7 +5,7 @@
  * STATUS_UPDATED_AT을 갱신하면 홈·숙소 화면에 같이 반영된다.
  */
 
-export const STATUS_UPDATED_AT = "2026-12-17";
+export const STATUS_UPDATED_AT = "2026-12-18";
 
 export type FeatureState = "live" | "conditional" | "planned";
 
@@ -29,14 +29,29 @@ export type ServiceStatusRow = {
 
 export const SERVICE_STATUS: ServiceStatusRow[] = [
   {
+    label: "코스 안내",
+    state: "live",
+    detail: "봉명로 7km 걷기 코스 1개를 장소 6곳·예시 일정으로 안내합니다. 나머지 코스는 장소가 확보되면 엽니다.",
+  },
+  {
     label: "숙소·옵션·요금 안내",
     state: "live",
-    detail: "숙소 4곳의 옵션별 가격을 비교할 수 있습니다. 1호점은 요금 상담입니다.",
+    detail: "1호점 고라데이마을 숙박과 캠핑장, 그 밖의 봉명리 숙소 옵션별 가격을 비교할 수 있습니다.",
+  },
+  {
+    label: "코스별 문의 · 유입 기록",
+    state: "live",
+    detail: "‘이 코스로 예약 문의’를 누르면 코스가 문의에 함께 기록되고, 코스별 방문도 따로 쌓입니다.",
   },
   {
     label: "마감 날짜 확인",
     state: "conditional",
     detail: "자체 확정 예약·에어비앤비·네이버 예약·관리자 차단을 반영합니다. 관리자가 동기화한 시점 기준이라 실시간은 아닙니다.",
+  },
+  {
+    label: "지도·길 안내",
+    state: "conditional",
+    detail: "장소 주소와 차량·도보 이동 시간은 지도 경로로 확인한 값입니다. 현장 사정으로 달라질 수 있습니다.",
   },
   {
     label: "숙박 문의 접수",
